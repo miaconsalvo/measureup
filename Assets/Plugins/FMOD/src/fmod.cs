@@ -1,6 +1,6 @@
 /* ======================================================================================== */
 /* FMOD Core API - C# wrapper.                                                              */
-/* Copyright (c), Firelight Technologies Pty, Ltd. 2004-2025.                               */
+/* Copyright (c), Firelight Technologies Pty, Ltd. 2004-2026.                               */
 /*                                                                                          */
 /* For more detail visit:                                                                   */
 /* https://fmod.com/docs/2.03/api/core-api.html                                             */
@@ -10,6 +10,9 @@ using System;
 using System.Text;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
+#if UNITY_6000_7_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace FMOD
 {
@@ -19,9 +22,23 @@ namespace FMOD
     */
     public partial class VERSION
     {
-        public const int    number = 0x00020309;
+        public const int number = 0x00020316;
+
+        /*
+            Define FMOD_DEBUG or FMOD_LOGGING to select appropriate libraries
+        */
+#if FMOD_DEBUG
+        public const string suffix = "D";
+#elif FMOD_LOGGING || UNITY_INCLUDE_INSTRUMENTATION
+        public const string suffix = "L";
+#elif UNITY_2021_3_OR_NEWER && !UNITY_6000_6_OR_NEWER && DEBUG
+        public const string suffix = "L";
+#else
+        public const string suffix = "";
+#endif
+
 #if !UNITY_2021_3_OR_NEWER
-        public const string dll    = "fmod";
+        public const string dll = "fmod" + suffix;
 #endif
     }
 
@@ -3480,6 +3497,8 @@ namespace FMOD
         [DllImport(VERSION.dll)]
         private static extern RESULT FMOD5_DSP_AddInput                  (IntPtr dsp, IntPtr input, out IntPtr connection, DSPCONNECTION_TYPE type);
         [DllImport(VERSION.dll)]
+        private static extern RESULT FMOD5_DSP_AddInputPreallocated      (IntPtr dsp, IntPtr input, out IntPtr connection);
+        [DllImport(VERSION.dll)]
         private static extern RESULT FMOD5_DSP_DisconnectFrom            (IntPtr dsp, IntPtr target, IntPtr connection);
         [DllImport(VERSION.dll)]
         private static extern RESULT FMOD5_DSP_DisconnectAll             (IntPtr dsp, bool inputs, bool outputs);
@@ -4044,6 +4063,9 @@ namespace FMOD
             }
         }
 
+#if UNITY_6000_7_OR_NEWER
+        [NoAutoStaticsCleanup]
+#endif
         static List<ThreadSafeEncoding> encoders = new List<ThreadSafeEncoding>(1);
 
         public static ThreadSafeEncoding GetFreeHelper()

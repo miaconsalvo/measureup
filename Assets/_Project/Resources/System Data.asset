@@ -16,25 +16,69 @@ MonoBehaviour:
   mainMenuScene: Main Menu
   transitionScene: Main Menu
   gameoverScene: Main Menu
+  <mainMenuTransition>k__BackingField: {fileID: 0}
   actions: {fileID: 0}
   audioBuses:
   - name: Volume
+    label:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     type: 0
     key: Volume/Master
     path: 
     defaultVolume: 0.5
   - name: Music
+    label:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     type: 1
     key: Volume/Music
     path: Music
     defaultVolume: 0.5
   - name: SFX
+    label:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     type: 2
     key: Volume/SFX
     path: SFX
     defaultVolume: 0.5
   - name: UI
+    label:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     type: 3
     key: Volume/UI
     path: UI
     defaultVolume: 0.5
+  <uiManagerPrefab>k__BackingField: {fileID: 3710573312932963374, guid: 572d1689072d6544d95ec355aab8e6eb, type: 3}
+  <dimPrefab>k__BackingField: {fileID: 0}
+  <defaultDimProfile>k__BackingField: {fileID: 0}
+  <cursorPrefab>k__BackingField: {fileID: 0}
+  references:
+    version: 2
+    RefIds: []

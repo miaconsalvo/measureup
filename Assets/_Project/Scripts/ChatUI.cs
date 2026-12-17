@@ -23,11 +23,17 @@ namespace Mystie.UI
         {
             if (open == true) return;
             base.OnOpen();
-            if (convoNodeStart == string.Empty) return;
+
+            if (string.IsNullOrEmpty(convoNodeStart))
+            {
+                OnDisplayDone();
+                return;
+            }
 
             if (completeStageButton != null)
                 completeStageButton.gameObject.SetActive(false);
-            if (convoNodeStart != string.Empty) StartConvo(convoNodeStart);
+
+            StartConvo(convoNodeStart);
         }
 
         public override void OnClose()
@@ -43,12 +49,18 @@ namespace Mystie.UI
 
         public void StartConvo(string nodeStart)
         {
+            dialogueRunner.onDialogueComplete.RemoveListener(OnConvoEnd);
             dialogueRunner.onDialogueComplete.AddListener(OnConvoEnd);
             dialogueRunner.StartDialogue(nodeStart);
         }
 
         private void OnConvoEnd()
         {
+            dialogueRunner.onDialogueComplete.RemoveListener(OnConvoEnd);
+
+            // Flush to not replay conversation
+            convoNodeStart = string.Empty;
+
             if (completeStageButton != null)
                 completeStageButton.gameObject.SetActive(true);
             OnDisplayDone();
@@ -57,10 +69,6 @@ namespace Mystie.UI
         public override void Clear()
         {
             base.Clear();
-            /*while (anchor.childCount > 0)
-            {
-                Destroy(anchor.GetChild(anchor.childCount - 1).gameObject);
-            }*/
         }
 
         protected override void OnFastForward()

@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: e6d5d599f839147a0bcf44ebc81d5231
+RoslynAnalyzerConfigImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 205220
+  packageName: True Shadow - UI Soft Shadow and Glow
+  packageVersion: 1.15.3
+  assetPath: Assets/Le Tai's Asset/TrueShadow/Scripts/Editor/LeTai.TrueShadow.Editor.globalconfig
+  uploadId: 1082906

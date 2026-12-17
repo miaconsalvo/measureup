@@ -6,6 +6,7 @@ namespace LeTai.Effects
 {
 public static class Resources
 {
-    public static readonly Texture2D BLUE_NOISE = UnityEngine.Resources.Load<Texture2D>("True Shadow Blue Noise");
+    static        Texture2D blueNoise;
+    public static Texture2D BLUE_NOISE => blueNoise ??= UnityEngine.Resources.Load<Texture2D>("True Shadow Blue Noise");
 }
 }

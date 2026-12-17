@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b1723979b20941c4384d1b08b926e15c
+guid: 5d35b783fecf4864e87b754e9cc84c0c
 PluginImporter:
   externalObjects: {}
   serializedVersion: 3
@@ -21,8 +21,9 @@ PluginImporter:
         DefaultValueInitialized: true
         OS: Linux
     Linux64:
-      enabled: 1
-      settings: {}
+      enabled: 0
+      settings:
+        CPU: x86_64
   userData: 
   assetBundleName: 
   assetBundleVariant: 

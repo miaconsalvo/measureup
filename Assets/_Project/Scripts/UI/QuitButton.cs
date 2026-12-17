@@ -16,7 +16,6 @@ namespace Mystie.UI
                 button = GetComponentInChildren<Button>();
             if (Application.platform == RuntimePlatform.WebGLPlayer)
             {
-                // Application.Quit does nothing in a browser tab.
                 gameObject.SetActive(false);
                 return;
             }

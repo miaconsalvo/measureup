@@ -97,7 +97,6 @@ namespace Mystie.Dressup
                 if (i < itemsUI.Count) itemsUI[i].Set(clothes[i]);
                 else CreateItemUI(clothes[i]);
 
-                // Keep the highlight in sync (starting outfit, re-bound slots).
                 itemsUI[i].SetEquipped(dressupManager != null && dressupManager.items != null
                     && dressupManager.items.ContainsValue(clothes[i]));
             }

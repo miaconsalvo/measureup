@@ -1,10 +1,18 @@
-﻿fileFormatVersion: 2
+fileFormatVersion: 2
 guid: 150508a406864b6ca9ad4e38e75cb333
-timeCreated: 1597477199
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
 AssetOrigin:
   serializedVersion: 1
   productId: 205220
   packageName: True Shadow - UI Soft Shadow and Glow
-  packageVersion: 1.14
+  packageVersion: 1.15.3
   assetPath: Assets/Le Tai's Asset/TrueShadow/Scripts/Editor/AutoCustomScriptingDefine.cs
-  uploadId: 771429
+  uploadId: 1082906

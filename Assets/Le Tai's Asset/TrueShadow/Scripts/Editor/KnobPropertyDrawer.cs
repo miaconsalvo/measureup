@@ -14,16 +14,18 @@ public class KnobPropertyDrawer : PropertyDrawer
 {
     public static bool procrastinationMode = false;
 
-    static readonly Texture2D KNOB_BG_TEXTURE = Utility.FindEditorResource<Texture2D>("Knob_BG");
-    static readonly Texture2D KNOB_FG_TEXTURE = Utility.FindEditorResource<Texture2D>("Knob_FG");
+    static Texture2D knobBgTexture;
+    static Texture2D knobFgTexture;
+    static Texture2D KnobBgTexture => knobBgTexture ??= Utility.FindEditorResource<Texture2D>("Knob_BG");
+    static Texture2D KnobFgTexture => knobFgTexture ??= Utility.FindEditorResource<Texture2D>("Knob_FG");
 
     static readonly MethodInfo   DO_FLOAT_FIELD_METHOD;
     static readonly Func<object> RECYCLED_EDITOR_GETTER;
     static readonly FieldInfo    FLOAT_FIELD_FORMAT_STRING_CONST;
 
-    static readonly Color KNOB_BG_COLOR;
-    static readonly Color KNOB_FG_COLOR;
-    static readonly Color KNOB_FG_COLOR_ACTIVE;
+    static Color KnobBgColor       => EGU.isProSkin ? new Color(.164f, .164f, .164f) : new Color(.941f, .941f, .941f);
+    static Color KnobFgColor       => EGU.isProSkin ? new Color(.701f, .701f, .701f) : new Color(.239f, .239f, .239f);
+    static Color KnobFgColorActive => EGU.isProSkin ? new Color(.49f,  .67f,  .94f) : new Color(.054f,  .274f, .549f);
 
     static KnobPropertyDrawer()
     {
@@ -53,20 +55,6 @@ public class KnobPropertyDrawer : PropertyDrawer
         {
             var recycledEditorProperty = editorGUIType.GetProperty("s_RecycledEditor", flags);
             RECYCLED_EDITOR_GETTER = () => recycledEditorProperty.GetValue(null);
-        }
-
-
-        if (EGU.isProSkin)
-        {
-            KNOB_BG_COLOR        = new Color(.164f, .164f, .164f);
-            KNOB_FG_COLOR        = new Color(.701f, .701f, .701f);
-            KNOB_FG_COLOR_ACTIVE = new Color(.49f,  .67f,  .94f);
-        }
-        else
-        {
-            KNOB_BG_COLOR        = new Color(.941f, .941f, .941f);
-            KNOB_FG_COLOR        = new Color(.239f, .239f, .239f);
-            KNOB_FG_COLOR_ACTIVE = new Color(.054f, .274f, .549f);
         }
     }
 
@@ -169,11 +157,11 @@ public class KnobPropertyDrawer : PropertyDrawer
                                       GUIUtility.keyboardControl == fieldId;
 
                     GUIUtility.RotateAroundPivot(angle, knobRect.center);
-                    GUI.color = KNOB_BG_COLOR;
-                    GUI.DrawTexture(knobRect, KNOB_BG_TEXTURE, ScaleMode.ScaleToFit, true, 1);
-                    GUI.color = highlighted ? KNOB_FG_COLOR_ACTIVE : KNOB_FG_COLOR;
+                    GUI.color = KnobBgColor;
+                    GUI.DrawTexture(knobRect, KnobBgTexture, ScaleMode.ScaleToFit, true, 1);
+                    GUI.color = highlighted ? KnobFgColorActive : KnobFgColor;
                     if (procrastinationMode) GUI.color = Color.red;
-                    GUI.DrawTexture(knobRect, KNOB_FG_TEXTURE, ScaleMode.ScaleToFit, true, 1);
+                    GUI.DrawTexture(knobRect, KnobFgTexture, ScaleMode.ScaleToFit, true, 1);
 
                     if (!procrastinationMode)
                         GUI.matrix = notRotated;

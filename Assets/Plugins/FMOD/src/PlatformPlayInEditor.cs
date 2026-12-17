@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -79,11 +80,8 @@ namespace FMODUnity
         internal override string GetPluginPath(string pluginName)
         {
             string platformsFolder = Path.GetFullPath($"{RuntimeUtils.PluginBasePath}/platforms");
-
-#if UNITY_EDITOR_WIN && UNITY_EDITOR_64
-            return string.Format("{0}/win/lib/x86_64/{1}.dll", platformsFolder, pluginName);
-#elif UNITY_EDITOR_WIN
-            return string.Format("{0}/win/lib/x86/{1}.dll", platformsFolder, pluginName);
+#if UNITY_EDITOR_WIN
+            return string.Format("{0}/win/lib/{1}/{2}.dll", platformsFolder, RuntimeUtils.GetPluginArchitectureFolder(), pluginName);
 #elif UNITY_EDITOR_OSX
             string pluginPath = string.Format("{0}/mac/lib/{1}.bundle", platformsFolder, pluginName);
             if (System.IO.Directory.Exists(pluginPath))
@@ -94,10 +92,15 @@ namespace FMODUnity
             {
                 return string.Format("{0}/mac/lib/{1}.dylib", platformsFolder, pluginName);
             }
-#elif UNITY_EDITOR_LINUX && UNITY_EDITOR_64
-            return string.Format("{0}/linux/lib/x86_64/lib{1}.so", platformsFolder, pluginName);
 #elif UNITY_EDITOR_LINUX
-            return string.Format("{0}/linux/lib/x86/lib{1}.so", platformsFolder, pluginName);
+            if (Environment.Is64BitProcess)
+            {
+                return string.Format("{0}/linux/lib/x86_64/lib{1}.so", platformsFolder, pluginName);
+            }
+            else
+            {
+                return string.Format("{0}/linux/lib/x86/lib{1}.so", platformsFolder, pluginName);
+            }
 #endif
         }
 #endif
@@ -123,10 +126,20 @@ namespace FMODUnity
 
         internal override List<CodecChannelCount> DefaultCodecChannels { get { return staticCodecChannels; } }
 
+        [NoAutoStaticsCleanup]
         private static List<CodecChannelCount> staticCodecChannels = new List<CodecChannelCount>()
         {
             new CodecChannelCount { format = CodecType.FADPCM, channels = 0 },
             new CodecChannelCount { format = CodecType.Vorbis, channels = 256 },
         };
+
+        internal override FMOD.THREAD_STACK_SIZE GetStackSize()
+        {
+#if UNITY_EDITOR_LINUX
+            return PlatformLinux.staticGetStackSize();
+#else
+            return FMOD.THREAD_STACK_SIZE.DEFAULT;
+#endif
+        }
     }
 }

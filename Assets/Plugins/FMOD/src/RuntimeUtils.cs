@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -305,6 +306,7 @@ namespace FMODUnity
         }
     }
 
+    [NoAutoStaticsCleanup]
     public static class RuntimeUtils
     {
 #if UNITY_EDITOR
@@ -367,20 +369,22 @@ namespace FMODUnity
 
         public static FMOD.ATTRIBUTES_3D To3DAttributes(this Transform transform)
         {
+            transform.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
             FMOD.ATTRIBUTES_3D attributes = new FMOD.ATTRIBUTES_3D();
-            attributes.forward = transform.forward.ToFMODVector();
-            attributes.up = transform.up.ToFMODVector();
-            attributes.position = transform.position.ToFMODVector();
+            attributes.forward = (rotation * Vector3.forward).ToFMODVector();
+            attributes.up = (rotation * Vector3.up).ToFMODVector();
+            attributes.position = position.ToFMODVector();
 
             return attributes;
         }
 
         public static FMOD.ATTRIBUTES_3D To3DAttributes(this Transform transform, Vector3 velocity)
         {
+            transform.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
             FMOD.ATTRIBUTES_3D attributes = new FMOD.ATTRIBUTES_3D();
-            attributes.forward = transform.forward.ToFMODVector();
-            attributes.up = transform.up.ToFMODVector();
-            attributes.position = transform.position.ToFMODVector();
+            attributes.forward = (rotation * Vector3.forward).ToFMODVector();
+            attributes.up = (rotation * Vector3.up).ToFMODVector();
+            attributes.position = position.ToFMODVector();
             attributes.velocity = velocity.ToFMODVector();
 
             return attributes;
@@ -505,7 +509,7 @@ namespace FMODUnity
                 case ThreadType.Convolution_2:
                     return FMOD.THREAD_TYPE.CONVOLUTION2;
                 default:
-                    throw new ArgumentException("Unrecognised thread type '" + threadType.ToString() + "'");
+                    throw new ArgumentException(string.Format("Unrecognised thread type '{0}'", threadType.ToString()));
             }
         }
 
@@ -551,7 +555,7 @@ namespace FMODUnity
         {
             // Call a function in fmod.dll to make sure it's loaded before fmodstudio.dll
             int temp1, temp2;
-            FMOD.Memory.GetStats(out temp1, out temp2);
+            FMOD.Memory.GetStats(out temp1, out temp2, false);
 
             FMOD.GUID temp3;
             FMOD.Studio.Util.parseID("", out temp3);
@@ -610,6 +614,21 @@ namespace FMODUnity
             if (!Settings.IsInitialized() || Settings.Instance.LoggingLevel >= FMOD.DEBUG_FLAGS.ERROR)
             {
                 Debug.LogException(e);
+            }
+        }
+
+        public static string GetPluginArchitectureFolder()
+        {
+            switch (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture)
+            {
+                case System.Runtime.InteropServices.Architecture.Arm:
+                    throw new System.NotSupportedException("[FMOD] Attempted to load FMOD plugins on a 32 bit ARM platform.");
+                case System.Runtime.InteropServices.Architecture.Arm64:
+                    return "arm64";
+                case System.Runtime.InteropServices.Architecture.X86:
+                    return "x86";
+                default:
+                    return "x86_64";
             }
         }
 

@@ -16,6 +16,17 @@ using static VHierarchy.Libs.VGUI;
 // using static VTools.VDebug;
 
 
+#if UNITY_6000_3_OR_NEWER
+using ObjectID = UnityEngine.EntityId;
+#else
+using ObjectID = System.Int32;
+#endif
+
+
+
+
+
+
 namespace VHierarchy
 {
     public class VHierarchyComponentWindow : EditorWindow
@@ -23,7 +34,7 @@ namespace VHierarchy
 
         void OnGUI()
         {
-            if (!component) component = EditorUtility.InstanceIDToObject(componentIid) as Component;
+            if (!component) component = _EditorUtility_ObjectIDToObject(componentIid) as Component;
             if (!component) { Close(); return; }
 
             if (!editor) Init(component);
@@ -275,7 +286,7 @@ namespace VHierarchy
             }
             void outline()
             {
-                if (Application.platform == RuntimePlatform.OSXEditor) return;
+                // if (Application.platform == RuntimePlatform.OSXEditor) return;
 
                 position.SetPos(0, 0).DrawOutline(Greyscale(.1f));
 
@@ -544,7 +555,7 @@ namespace VHierarchy
                 editor.DestroyImmediate();
 
             this.component = component;
-            this.componentIid = component.GetInstanceID();
+            this.componentIid = component.GetObjectID();
             this.editor = Editor.CreateEditor(component);
 
         }
@@ -563,7 +574,7 @@ namespace VHierarchy
         public Component component;
         public Editor editor;
 
-        public int componentIid;
+        public ObjectID componentIid;
 
 
 
@@ -573,7 +584,8 @@ namespace VHierarchy
         {
             floatingInstance = ScriptableObject.CreateInstance<VHierarchyComponentWindow>();
 
-            floatingInstance.ShowPopup();
+            // floatingInstance.ShowPopup();
+            typeof(EditorWindow).GetMethod("ShowWithMode", maxBindingFlags).Invoke(floatingInstance, new object[] { 3 }); // show in NoShadow mode
 
 
             floatingInstance.maxHeight = EditorGUIUtility.GetMainWindowPosition().height * .7f;

@@ -1,28 +1,37 @@
+using System.Collections;
+using System.Collections.Generic;
 using Mystie.Core;
 using Mystie.Dressup;
 using UnityEngine;
 
 namespace Mystie.UI
 {
-    public class DressupUIManager : UIManager
+    /// <summary>
+    /// Scene-local hub for the dressup episode UI. No longer a UIManager subclass: the persistent
+    /// UIManager owns the state stack, this just wires up the episode's stages and pushes start states.
+    /// (startDelay / startStates keep their old serialized names so existing scene values survive.)
+    /// </summary>
+    public class DressupUIManager : MonoBehaviour
     {
         public LevelManager levelManager { get; private set; }
 
         #region Singleton
 
-        public new static DressupUIManager Instance
+        private static DressupUIManager instance;
+        public static DressupUIManager Instance
         {
             get
             {
                 if (instance == null)
-                    instance = FindObjectOfType<DressupUIManager>();
+                    instance = FindFirstObjectByType<DressupUIManager>();
                 return instance;
             }
         }
 
-        protected new static DressupUIManager instance;
-
         #endregion
+
+        [SerializeField] public float startDelay;
+        [SerializeField] public List<UIState> startStates = new List<UIState>();
 
         [field: SerializeField] public DossierUI dossierUI { get; private set; }
         [field: SerializeField] public StoreStage storeUI { get; private set; }
@@ -31,6 +40,31 @@ namespace Mystie.UI
         [field: SerializeField] public DialogueStage postCatwalkUI { get; private set; }
         [field: SerializeField] public TabletStage preChatUI { get; private set; }
         [field: SerializeField] public TabletStage postChatUI { get; private set; }
+
+        private void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this) instance = null;
+        }
+
+        public IEnumerator Start()
+        {
+            yield return new WaitForSeconds(startDelay);
+
+            UIManager ui = UIManager.Instance;
+            foreach (UIState state in startStates)
+                if (state != null) ui.SetState(state);
+        }
 
         public void Initialize(LevelManager levelManager)
         {

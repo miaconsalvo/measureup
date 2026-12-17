@@ -18,9 +18,19 @@ using static VHierarchy.Libs.VGUI;
 using static VHierarchy.VHierarchyData;
 using static VHierarchy.VHierarchyCache;
 
-#if UNITY_6000_2_OR_NEWER
+#if UNITY_6000_3_OR_NEWER
+using TreeViewItem = UnityEditor.IMGUI.Controls.TreeViewItem<UnityEngine.EntityId>;
+using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<UnityEngine.EntityId>;
+#elif UNITY_6000_2_OR_NEWER
 using TreeViewItem = UnityEditor.IMGUI.Controls.TreeViewItem<int>;
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
+#endif
+
+
+#if UNITY_6000_3_OR_NEWER
+using ObjectID = UnityEngine.EntityId;
+#else
+using ObjectID = System.Int32;
 #endif
 
 
@@ -146,6 +156,8 @@ namespace VHierarchy
             if (doNavbarFirst)
                 navbarGui();
 
+            GUILayout.Space(0); // to fix GameAnalytics accessing lastRect for some reason
+
             defaultGuiWithOffset();
             shadow();
 
@@ -251,7 +263,8 @@ namespace VHierarchy
         }
 
         static void ProjectWindowItemOnGUI(string _, Rect __) => OnSomeGUI();
-        static void HierarchyWindowItemOnGUI(int _, Rect __) => OnSomeGUI();
+        static void HierarchyWindowItemOnGUI(ObjectID _, Rect __) => OnSomeGUI();
+        static void HierarchyWindowItemOnGUI_6000_3(int _, Rect __) => OnSomeGUI();
 
         static System.Action toCallInGUI;
 
@@ -279,7 +292,7 @@ namespace VHierarchy
 
 
 
-        static void RowGUI(int instanceId, Rect rowRect)
+        static void RowGUI(ObjectID objectId, Rect rowRect)
         {
             EditorWindow window;
 
@@ -318,14 +331,22 @@ namespace VHierarchy
                 if (!guis_byWindow.ContainsKey(window)) return;
 
 
+#if UNITY_6000_3_OR_NEWER
+                Object getObject(ObjectID id) => EditorUtility.EntityIdToObject(objectId);
+                ObjectID getSceneId(Scene scene) => scene.GetObjectID();
+#else
+                Object getObject(int id) => EditorUtility.InstanceIDToObject(objectId);
+                int getSceneId(Scene scene) => scene.GetHashCode();
+#endif
+
 
                 var gui = guis_byWindow[window];
 
-                if (EditorUtility.InstanceIDToObject(instanceId) is GameObject go)
+                if (getObject(objectId) is GameObject go)
                     gui.RowGUI_GameObject(rowRect, go);
                 else
                     for (int i = 0; i < EditorSceneManager.sceneCount; i++)
-                        if (EditorSceneManager.GetSceneAt(i).GetHashCode() == instanceId)
+                        if (getSceneId(EditorSceneManager.GetSceneAt(i)) == objectId)
                             gui.RowGUI_Scene(rowRect, EditorSceneManager.GetSceneAt(i));
 
             }
@@ -336,6 +357,9 @@ namespace VHierarchy
             callGUI();
 
         }
+#if UNITY_6000_3
+        static void RowGUI_6000_3(int instanceId, Rect rowRect) => RowGUI(instanceId, rowRect);
+#endif
 
         static bool lastEventWasLayout;
 
@@ -423,6 +447,21 @@ namespace VHierarchy
 
         public static void SetIcon(GameObject gameObject, string iconName, bool recursive = false)
         {
+            if (!data)
+                data = AssetDatabase.LoadAssetAtPath<VHierarchyData>(ProjectPrefs.GetString("vHierarchy-lastKnownDataPath"));
+
+            if (!data)
+                data = AssetDatabase.FindAssets("t:VHierarchyData").Select(guid => AssetDatabase.LoadAssetAtPath<VHierarchyData>(guid.ToPath())).FirstOrDefault();
+
+            if (!data)
+            {
+                data = ScriptableObject.CreateInstance<VHierarchyData>();
+
+                AssetDatabase.CreateAsset(data, GetScriptPath("VHierarchy").GetParentPath().CombinePath("vHierarchy Data.asset"));
+            }
+
+
+
             goDataCache.Clear();
 
             var goData = GetGameObjectData(gameObject, createDataIfDoesntExist: true);
@@ -435,9 +474,29 @@ namespace VHierarchy
 
             EditorApplication.RepaintHierarchyWindow();
 
+
+
+            data.Dirty();
+
         }
         public static void SetColor(GameObject gameObject, int colorIndex, bool recursive = false)
         {
+            if (!data)
+                data = AssetDatabase.LoadAssetAtPath<VHierarchyData>(ProjectPrefs.GetString("vHierarchy-lastKnownDataPath"));
+
+            if (!data)
+                data = AssetDatabase.FindAssets("t:VHierarchyData").Select(guid => AssetDatabase.LoadAssetAtPath<VHierarchyData>(guid.ToPath())).FirstOrDefault();
+
+            if (!data)
+            {
+                data = ScriptableObject.CreateInstance<VHierarchyData>();
+
+                AssetDatabase.CreateAsset(data, GetScriptPath("VHierarchy").GetParentPath().CombinePath("vHierarchy Data.asset"));
+            }
+
+
+
+
             goDataCache.Clear();
 
             var goData = GetGameObjectData(gameObject, createDataIfDoesntExist: true);
@@ -449,6 +508,10 @@ namespace VHierarchy
             goInfoCache.Clear();
 
             EditorApplication.RepaintHierarchyWindow();
+
+
+
+            data.Dirty();
 
         }
 
@@ -495,9 +558,9 @@ namespace VHierarchy
 
 
                 if (hoveredScene != default)
-                    controllers_byWindow[hoveredWindow].ToggleExpanded(hoveredScene.handle);
+                    controllers_byWindow[hoveredWindow].ToggleExpanded(hoveredScene.GetObjectID());
                 else
-                    controllers_byWindow[hoveredWindow].ToggleExpanded(hoveredGo.GetInstanceID());
+                    controllers_byWindow[hoveredWindow].ToggleExpanded(hoveredGo.GetObjectID());
 
             }
             void collapseAll()
@@ -528,9 +591,9 @@ namespace VHierarchy
 
 
                 if (hoveredScene != default)
-                    controllers_byWindow[hoveredWindow].Isolate(hoveredScene.handle);
+                    controllers_byWindow[hoveredWindow].Isolate(hoveredScene.GetObjectID());
                 else
-                    controllers_byWindow[hoveredWindow].Isolate(hoveredGo.GetInstanceID());
+                    controllers_byWindow[hoveredWindow].Isolate(hoveredGo.GetObjectID());
 
             }
             void toggleActive()
@@ -840,7 +903,7 @@ namespace VHierarchy
                 SceneIdMap sceneIdMap = null;
 
                 var currentSceneGuid = go.scene.path.ToGuid();
-                var originalSceneGuid = cache.originalSceneGuids_byInstanceId.GetValueOrDefault(go.GetInstanceID()) ?? currentSceneGuid;
+                var originalSceneGuid = cache.originalSceneGuids_byObjectId.GetValueOrDefault(go.GetObjectID()) ?? currentSceneGuid;
 
 
                 void getSceneDataFromComponents()
@@ -897,10 +960,10 @@ namespace VHierarchy
                     if (!go.scene.isLoaded) return; // can happen when setting icons via api
 
 
-                    var curInstanceIdsHash = go.scene.GetRootGameObjects().FirstOrDefault()?.GetInstanceID() ?? 0;
+                    var curInstanceIdsHash = go.scene.GetRootGameObjects().FirstOrDefault()?.GetObjectID() ?? default;
                     var curGlobalIdsHash = sceneData.goDatas_byGlobalId.Keys.Aggregate(0, (hash, r) => hash ^= r.GetHashCode());
 
-                    if (sceneIdMap.instanceIdsHash == curInstanceIdsHash && sceneIdMap.globalIdsHash == curGlobalIdsHash) return;
+                    if (sceneIdMap.objectIdsHash == curInstanceIdsHash && sceneIdMap.globalIdsHash == curGlobalIdsHash) return;
 
 
                     var globalIds = sceneData.goDatas_byGlobalId.Keys.ToList();
@@ -910,28 +973,28 @@ namespace VHierarchy
                     {
                         if (Application.isPlaying) return; // not clearing in playmode fixes data loss on first root object when it's moved to DontDestroyOnLoad (sice it causes map update)
 
-                        sceneIdMap.globalIds_byInstanceId = new SerializableDictionary<int, GlobalID>();
+                        sceneIdMap.globalIds_byObjectId = new SerializableDictionary<ObjectID, GlobalID>();
 
                     }
                     void clearSceneGuids()
                     {
                         if (Application.isPlaying) return; // not clearing in playmode fixes data loss on first root object when it's moved to DontDestroyOnLoad (sice it causes map update)
 
-                        foreach (var instanceId in sceneIdMap.globalIds_byInstanceId.Keys)
-                            cache.originalSceneGuids_byInstanceId.Remove(instanceId);
+                        foreach (var instanceId in sceneIdMap.globalIds_byObjectId.Keys)
+                            cache.originalSceneGuids_byObjectId.Remove(instanceId);
 
                     }
                     void fillIdMap()
                     {
                         for (int i = 0; i < instanceIds.Length; i++)
-                            if (instanceIds[i] != 0)
-                                sceneIdMap.globalIds_byInstanceId[instanceIds[i]] = globalIds[i];
+                            if (instanceIds[i] != default)
+                                sceneIdMap.globalIds_byObjectId[instanceIds[i]] = globalIds[i];
 
                     }
                     void fillSceneGuids()
                     {
                         for (int i = 0; i < instanceIds.Length; i++)
-                            cache.originalSceneGuids_byInstanceId[instanceIds[i]] = currentSceneGuid;
+                            cache.originalSceneGuids_byObjectId[instanceIds[i]] = currentSceneGuid;
 
                     }
 
@@ -941,7 +1004,7 @@ namespace VHierarchy
                     fillIdMap();
                     fillSceneGuids();
 
-                    sceneIdMap.instanceIdsHash = curInstanceIdsHash;
+                    sceneIdMap.objectIdsHash = curInstanceIdsHash;
                     sceneIdMap.globalIdsHash = curGlobalIdsHash;
 
                 }
@@ -950,7 +1013,7 @@ namespace VHierarchy
                 {
                     if (sceneData == null) return;
                     if (sceneIdMap == null) return;
-                    if (!sceneIdMap.globalIds_byInstanceId.TryGetValue(go.GetInstanceID(), out var globalId)) return;
+                    if (!sceneIdMap.globalIds_byObjectId.TryGetValue(go.GetObjectID(), out var globalId)) return;
 
                     sceneData.goDatas_byGlobalId.TryGetValue(globalId, out goData);
 
@@ -1091,7 +1154,7 @@ namespace VHierarchy
                     var sourceGoGlobalId = sourceGo.GetGlobalID();
                     var sourcePrefabGuid = sourceGoGlobalId.guid;
 
-                    cache.prefabInstanceGlobalIds_byInstanceIds[go.GetInstanceID()] = sourceGoGlobalId;
+                    cache.prefabInstanceGlobalIds_byObjectIds[go.GetObjectID()] = sourceGoGlobalId;
 
 
                     data.sceneDatas_byGuid.TryGetValue(sourcePrefabGuid, out sceneData);
@@ -1120,7 +1183,7 @@ namespace VHierarchy
                 if (goData != null) return;
 
 
-                if (!cache.prefabInstanceGlobalIds_byInstanceIds.TryGetValue(go.GetInstanceID(), out var globalId)) return;
+                if (!cache.prefabInstanceGlobalIds_byObjectIds.TryGetValue(go.GetObjectID(), out var globalId)) return;
 
                 var prefabGuid = globalId.guid;
 
@@ -1271,7 +1334,11 @@ namespace VHierarchy
 
         static void RepaintOnAlt() // Update 
         {
+#if UNITY_6000_7_OR_NEWER
+            var lastEvent = t_EventIMGUIBindings.GetFieldValue<Event>("s_Current");
+#else
             var lastEvent = typeof(Event).GetFieldValue<Event>("s_Current");
+#endif
 
             if (lastEvent.alt != wasAlt)
                 if (EditorWindow.mouseOverWindow is EditorWindow hoveredWindow)
@@ -1320,6 +1387,15 @@ namespace VHierarchy
 
             }
 
+            foreach (var bookmark in data.bookmarks.ToList().Where(r => r.globalId.guid == originalSceneGuid))
+            {
+                var duplicatedGlobalId = new GlobalID(bookmark.globalId.ToString().ToString().Replace(originalSceneGuid, duplicatedSceneGuid));
+                var duplicatedBookmark = new Bookmark(null) { globalId = duplicatedGlobalId };
+
+                data.bookmarks.Add(duplicatedBookmark);
+
+            }
+
             data.Dirty();
 
         }
@@ -1353,7 +1429,7 @@ namespace VHierarchy
         class SceneImportDetector : AssetPostprocessor
         {
             // scene data duplication won't work on earlier versions anyway
-#if UNITY_2021_2_OR_NEWER 
+#if UNITY_2021_2_OR_NEWER
             static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths, bool didDomainReload)
             {
                 if (!data) return;
@@ -1397,8 +1473,16 @@ namespace VHierarchy
 
                 // gui
 
+#if UNITY_6000_4_OR_NEWER
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI -= RowGUI;
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI += RowGUI;
+#elif UNITY_6000_3
+                EditorApplication.hierarchyWindowItemOnGUI -= RowGUI_6000_3;
+                EditorApplication.hierarchyWindowItemOnGUI += RowGUI_6000_3;
+#else
                 EditorApplication.hierarchyWindowItemOnGUI -= RowGUI;
-                EditorApplication.hierarchyWindowItemOnGUI = RowGUI + EditorApplication.hierarchyWindowItemOnGUI;
+                EditorApplication.hierarchyWindowItemOnGUI += RowGUI;
+#endif
 
 
 
@@ -1408,8 +1492,16 @@ namespace VHierarchy
                 EditorApplication.projectWindowItemOnGUI -= ProjectWindowItemOnGUI;
                 EditorApplication.projectWindowItemOnGUI += ProjectWindowItemOnGUI;
 
+#if UNITY_6000_4_OR_NEWER
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI -= HierarchyWindowItemOnGUI;
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI += HierarchyWindowItemOnGUI;
+#elif UNITY_6000_3
+                EditorApplication.hierarchyWindowItemOnGUI -= HierarchyWindowItemOnGUI_6000_3;
+                EditorApplication.hierarchyWindowItemOnGUI += HierarchyWindowItemOnGUI_6000_3;
+#else
                 EditorApplication.hierarchyWindowItemOnGUI -= HierarchyWindowItemOnGUI;
                 EditorApplication.hierarchyWindowItemOnGUI += HierarchyWindowItemOnGUI;
+#endif
 
                 EditorApplication.delayCall -= DelayCallLoop;
                 EditorApplication.delayCall += DelayCallLoop;
@@ -1729,6 +1821,13 @@ namespace VHierarchy
                 catch { }
 
             }
+            void enableLegacyHierarchy()
+            {
+#if UNITY_6000_6_OR_NEWER
+                EditorApplication.delayCall += () => typeof(EditorSettings).SetMemberValue("useLegacyHierarchy", true);
+#endif
+            }
+
             // void removeDeletedBookmarks()
             // {
             //     if (!data) return;
@@ -1755,6 +1854,7 @@ namespace VHierarchy
             loadPalette();
             loadDataAndPaletteDelayed();
             migrateDataFromV1();
+            enableLegacyHierarchy();
 
             // EditorApplication.delayCall += () => removeDeletedBookmarks();
 
@@ -1776,6 +1876,7 @@ namespace VHierarchy
         static Type t_HostView = typeof(Editor).Assembly.GetType("UnityEditor.HostView");
         static Type t_EditorWindowDelegate = t_HostView.GetNestedType("EditorWindowDelegate", maxBindingFlags);
         static Type t_Unsupported = typeof(Editor).Assembly.GetType("UnityEditor.Unsupported");
+        static Type t_EventIMGUIBindings = typeof(GUIUtility).Assembly.GetType("UnityEngine.EventIMGUIBindings");
 
         static Type t_VTabs = Type.GetType("VTabs.VTabs") ?? Type.GetType("VTabs.VTabs, VTabs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
         static Type t_VFavorites = Type.GetType("VFavorites.VFavorites") ?? Type.GetType("VFavorites.VFavorites, VFavorites, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
@@ -1786,7 +1887,14 @@ namespace VHierarchy
 
 
 
-        public const string version = "2.1.4";
+
+
+
+
+
+
+
+        public const string version = "2.1.12";
 
     }
 

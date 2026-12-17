@@ -1,111 +1,51 @@
-using Mystie.Audio;
-using System.Collections;
 using System.Collections.Generic;
+using FMODUnity;
+using Mystie.Audio;
 using UnityEngine;
-using UnityEngine.Localization.Settings;
-using UnityEngine.Localization;
 using UnityEngine.InputSystem;
 
 namespace Mystie.Core
 {
+    /// <summary>
+    /// Thin facade over the static settings classes (AudioSettings, LanguageSettings,
+    /// AccessibilitySettings). The old public API is kept so VolumeSlider, LocaleUI etc.
+    /// keep working untouched. Rebinding still lives here because Measure Up has it.
+    /// </summary>
     public class GameSettings
     {
-        public Dictionary<AudioBusType, RuntimeAudioBus> audioBuses;
-
-        private InputActionAsset inputActions;
-
-        private const float defaultVolume = 0.5f;
-        public const string LOCALE_KEY = "locale";
         public const string REBIND_KEY = "rebinds";
+
+        private readonly SystemDataScriptable systemData;
+        private readonly InputActionAsset inputActions;
+
+        public Dictionary<AudioBusType, RuntimeAudioBus> audioBuses => Audio.AudioSettings.audioBuses;
 
         public GameSettings(SystemDataScriptable data)
         {
-            LoadAudioBuses(data);
-            inputActions = data.actions;
+            systemData = data;
 
+            // FMOD buses are invalid until banks are loaded. If we're created early
+            // (e.g. a UIState's Awake in the boot scene), BootScreen calls LoadAudioBuses() later.
+            if (RuntimeManager.HaveAllBanksLoaded) LoadAudioBuses();
+
+            AccessibilitySettings.LoadSettings(data);
+
+            inputActions = data.actions;
             string rebinds = PlayerPrefs.GetString(REBIND_KEY);
-            if (!string.IsNullOrEmpty(rebinds))
+            if (inputActions != null && !string.IsNullOrEmpty(rebinds))
                 inputActions.LoadBindingOverridesFromJson(rebinds);
         }
 
-        public int LoadLocale()
+        #region Audio
+
+        public void LoadAudioBuses()
         {
-            //Get locale code
-            string localeCode = PlayerPrefs.GetString(LOCALE_KEY);
-
-            //Find locale index
-            int localeIndex = 0;
-            for (int i = 0; i < LocalizationSettings.AvailableLocales.Locales.Count; ++i)
-            {
-                Locale locale = LocalizationSettings.AvailableLocales.Locales[i];
-                if (locale.Identifier.Code == localeCode)
-                {
-                    localeIndex = i;
-                    LocalizationSettings.SelectedLocale = locale;
-                    return localeIndex;
-                }
-            }
-
-            //If locale was not found, reset locale to default
-            LocaleSelected(localeIndex);
-            return localeIndex;
+            Audio.AudioSettings.LoadAudioBuses(systemData);
         }
 
-        public void LocaleSelected(int index)
-        {
-            if (index < 0 || index >= LocalizationSettings.AvailableLocales.Locales.Count)
-            {
-                Debug.LogWarning("Locale at index " + index + " not found.");
-                return;
-            }
+        public float GetVolume(AudioBusType busType) => Audio.AudioSettings.GetVolume(busType);
 
-            Locale locale = LocalizationSettings.AvailableLocales.Locales[index];
-            string localeCode = locale.Identifier.Code;
-            PlayerPrefs.SetString(LOCALE_KEY, localeCode);
-            PlayerPrefs.Save(); // browsers give Unity no reliable quit event, so flush explicitly (WebGL)
-
-            LocalizationSettings.SelectedLocale = locale;
-        }
-
-        public void LoadAudioBuses(SystemDataScriptable data)
-        {
-            if (data == null) return;
-
-            audioBuses = new Dictionary<AudioBusType, RuntimeAudioBus>();
-
-            foreach (AudioBus b in data.audioBuses)
-            {
-                if (!audioBuses.ContainsKey(b.type))
-                {
-                    RuntimeAudioBus audioBus = new RuntimeAudioBus(b);
-                    if (!audioBus.IsValid) continue;
-
-                    audioBuses.Add(b.type, audioBus);
-                }
-            }
-        }
-
-        public float GetVolume(AudioBusType busType)
-        {
-            if (!audioBuses.ContainsKey(busType))
-            {
-                Debug.LogWarning("GameSettings: No audio bus of type " + busType);
-                return defaultVolume;
-            }
-
-            return audioBuses[busType].Volume;
-        }
-
-        public void SetVolume(AudioBusType busType, float volume)
-        {
-            if (!audioBuses.ContainsKey(busType))
-            {
-                Debug.LogWarning("GameSettings: No audio bus of type " + busType);
-                return;
-            }
-
-            audioBuses[busType].Volume = volume;
-        }
+        public void SetVolume(AudioBusType busType, float volume) => Audio.AudioSettings.SetVolume(busType, volume);
 
         /// <summary>
         /// Call when a volume slider is released (not on every drag tick). RuntimeAudioBus.Volume
@@ -116,22 +56,35 @@ namespace Mystie.Core
             PlayerPrefs.Save();
         }
 
+        #endregion
+
+        #region Language
+
+        public int LoadLocale() => LanguageSettings.LoadLocale();
+
+        public void LocaleSelected(int index) => LanguageSettings.LocaleSelected(index);
+
+        #endregion
+
+        #region Bindings
+
         public void SaveBindings()
         {
-            string rebinds = inputActions.SaveBindingOverridesAsJson();
-            PlayerPrefs.SetString(REBIND_KEY, rebinds);
+            if (inputActions == null) return;
+            PlayerPrefs.SetString(REBIND_KEY, inputActions.SaveBindingOverridesAsJson());
             PlayerPrefs.Save();
         }
 
         public void ResetAllBindings()
         {
-            foreach (InputActionMap map in inputActions.actionMaps)
-            {
-                map.RemoveAllBindingOverrides();
-            }
+            if (inputActions != null)
+                foreach (InputActionMap map in inputActions.actionMaps)
+                    map.RemoveAllBindingOverrides();
 
             PlayerPrefs.DeleteKey(REBIND_KEY);
             PlayerPrefs.Save();
         }
+
+        #endregion
     }
 }

@@ -1,18 +1,22 @@
-using FMOD.Studio;
-using FMODUnity;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using FMOD.Studio;
+using FMODUnity;
 using UnityEngine;
+using UnityEngine.Localization;
 
 namespace Mystie.Audio
 {
+    public enum AudioBusType { Master, Music, SFX, UI }
+
     [Serializable]
     public class AudioBus
     {
         public const string PATH_PREFIX = "bus:/";
 
         public string name;
+        public LocalizedString label;
         public AudioBusType type;
         public string key;
         public string path;
@@ -23,12 +27,14 @@ namespace Mystie.Audio
 
     public class RuntimeAudioBus
     {
+        public AudioBus audio;
         public string key;
         public Bus bus;
         public bool IsValid { get { return bus.isValid(); } }
 
         public RuntimeAudioBus(AudioBus audioBus)
         {
+            this.audio = audioBus;
             key = audioBus.key;
             bus = RuntimeManager.GetBus(audioBus.Path);
 
@@ -45,22 +51,17 @@ namespace Mystie.Audio
 
         public float Volume
         {
-            get { 
-                float v = 0f; 
+            get
+            {
+                float v = 0f;
                 bus.getVolume(out v);
-                return v; }
-            set { 
+                return v;
+            }
+            set
+            {
                 bus.setVolume(value);
                 PlayerPrefs.SetFloat(key, value);
             }
         }
-    }
-
-    public enum AudioBusType
-    {
-        Master,
-        Music,
-        Sfx,
-        UI
     }
 }

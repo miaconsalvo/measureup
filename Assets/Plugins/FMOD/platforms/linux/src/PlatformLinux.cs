@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -9,7 +10,7 @@ namespace FMOD
 {
     public partial class VERSION
     {
-        public const string dll = "fmodstudio" + dllSuffix;
+        public const string dll = "fmodstudio" + suffix;
     }
 }
 
@@ -17,7 +18,7 @@ namespace FMOD.Studio
 {
     public partial class STUDIO_VERSION
     {
-        public const string dll = "fmodstudio" + dllSuffix;
+        public const string dll = "fmodstudio" + VERSION.suffix;
     }
 }
 #endif
@@ -81,7 +82,14 @@ namespace FMODUnity
 
         internal override string GetPluginPath(string pluginName)
         {
-            return string.Format("{0}/lib{1}.so", GetPluginBasePath(), pluginName);
+            string pluginPath = string.Format("{0}/{1}/lib{2}.so", GetPluginBasePath(), RuntimeUtils.GetPluginArchitectureFolder(), pluginName);
+#if !UNITY_6000_5_OR_NEWER
+            if (!System.IO.File.Exists(pluginPath))
+            {
+                pluginPath = string.Format("{0}/lib{1}.so", GetPluginBasePath(), pluginName);
+            }
+#endif
+            return pluginPath;
         }
 
 #if UNITY_EDITOR
@@ -93,6 +101,7 @@ namespace FMODUnity
             }
         }
 
+        [NoAutoStaticsCleanup]
         private static OutputType[] sValidOutputTypes = {
            new OutputType() { displayName = "Pulse Audio", outputType = FMOD.OUTPUTTYPE.PULSEAUDIO },
            new OutputType() { displayName = "Advanced Linux Sound Architecture", outputType = FMOD.OUTPUTTYPE.ALSA },
@@ -101,10 +110,18 @@ namespace FMODUnity
 
         internal override List<CodecChannelCount> DefaultCodecChannels { get { return staticCodecChannels; } }
 
+        [NoAutoStaticsCleanup]
         private static List<CodecChannelCount> staticCodecChannels = new List<CodecChannelCount>()
         {
             new CodecChannelCount { format = CodecType.FADPCM, channels = 0 },
             new CodecChannelCount { format = CodecType.Vorbis, channels = 32 },
         };
+
+        internal override FMOD.THREAD_STACK_SIZE GetStackSize() { return staticGetStackSize(); }
+
+        internal static FMOD.THREAD_STACK_SIZE staticGetStackSize()
+        {
+            return Settings.Instance.LoggingLevel != FMOD.DEBUG_FLAGS.NONE ? (FMOD.THREAD_STACK_SIZE)(1024 * 1024) : FMOD.THREAD_STACK_SIZE.DEFAULT;
+        }
     }
 }

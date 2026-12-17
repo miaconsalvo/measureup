@@ -1,10 +1,18 @@
-﻿fileFormatVersion: 2
+fileFormatVersion: 2
 guid: 3292983b33504803ae542a485f446019
-timeCreated: 1615190623
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
 AssetOrigin:
   serializedVersion: 1
   productId: 205220
   packageName: True Shadow - UI Soft Shadow and Glow
-  packageVersion: 1.14
+  packageVersion: 1.15.3
   assetPath: Assets/Le Tai's Asset/TrueShadow/Scripts/Editor/SpreadSliderDrawer.cs
-  uploadId: 771429
+  uploadId: 1082906

@@ -4,34 +4,10 @@ using System.Reflection;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
-
+using Unity.Scripting.LifecycleManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
-
-namespace FMOD
-{
-    public partial class VERSION
-    {
-#if DEVELOPMENT_BUILD
-        public const string dllSuffix = "L";
-#else
-        public const string dllSuffix = "";
-#endif
-    }
-}
-
-namespace FMOD.Studio
-{
-    public partial class STUDIO_VERSION
-    {
-#if DEVELOPMENT_BUILD
-        public const string dllSuffix = "L";
-#else
-        public const string dllSuffix = "";
-#endif
-    }
-}
 
 namespace FMODUnity
 {
@@ -92,8 +68,9 @@ namespace FMODUnity
 
         [SerializeField]
         [FormerlySerializedAs("outputType")]
-        internal string OutputTypeName;
+        internal string OutputTypeName = "";
 
+        [NoAutoStaticsCleanup]
         private static List<ThreadAffinityGroup> StaticThreadAffinities = new List<ThreadAffinityGroup>();
 
         [SerializeField]
@@ -539,14 +516,15 @@ namespace FMODUnity
 
                 FMOD.RESULT result = coreSystem.loadPlugin(pluginPath, out handle);
 
-#if UNITY_64 || UNITY_EDITOR_64
-                // Add a "64" suffix and try again
                 if (result == FMOD.RESULT.ERR_FILE_BAD || result == FMOD.RESULT.ERR_FILE_NOTFOUND)
                 {
-                    string pluginPath64 = GetPluginPath(pluginName + "64");
-                    result = coreSystem.loadPlugin(pluginPath64, out handle);
+                    if (Environment.Is64BitProcess)
+                    {
+                        // Add a "64" suffix and try again
+                        string pluginPath64 = GetPluginPath(string.Format("{0}64", pluginName));
+                        result = coreSystem.loadPlugin(pluginPath64, out handle);
+                    }
                 }
-#endif
 
                 reportResult(result, string.Format("Loading plugin '{0}' from '{1}'", pluginName, pluginPath));
             }
@@ -569,9 +547,9 @@ namespace FMODUnity
 
                 if (type == null)
                 {
-                    RuntimeUtils.DebugLogWarningFormat(
+                    RuntimeUtils.DebugLogWarning(string.Format(
                         "FMOD: {0} static plugins specified, but the {1} class was not found.",
-                        StaticPlugins.Count, className);
+                        StaticPlugins.Count.ToString(), className));
                     return;
                 }
 
@@ -580,17 +558,17 @@ namespace FMODUnity
 
                 if (method == null)
                 {
-                    RuntimeUtils.DebugLogWarningFormat(
+                    RuntimeUtils.DebugLogWarning(string.Format(
                         "FMOD: {0} static plugins specified, but the {1}.{2} method was not found.",
-                        StaticPlugins.Count, className, RegisterStaticPluginsFunctionName);
+                        StaticPlugins.Count.ToString(), className, RegisterStaticPluginsFunctionName));
                     return;
                 }
 
                 method.Invoke(null, new object[] { coreSystem, reportResult });
 #else
-                RuntimeUtils.DebugLogWarningFormat(
+                RuntimeUtils.DebugLogWarning(string.Format(
                     "FMOD: {0} static plugins specified, but static plugins are only supported on the IL2CPP scripting backend",
-                    StaticPlugins.Count);
+                    StaticPlugins.Count.ToString()));
 #endif
             }
         }
@@ -669,7 +647,7 @@ namespace FMODUnity
         {
             get
             {
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEBUG
                 return LiveUpdate != TriStateBool.Disabled;
 #else
                 return LiveUpdate == TriStateBool.Enabled;
@@ -681,7 +659,7 @@ namespace FMODUnity
         {
             get
             {
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEBUG
                 return Overlay != TriStateBool.Disabled;
 #else
                 return Overlay == TriStateBool.Enabled;
@@ -690,6 +668,7 @@ namespace FMODUnity
         }
 
         // A property value that can be inherited from the parent or overridden.
+        [Serializable]
         public class Property<T>
         {
             public T Value;
@@ -874,6 +853,7 @@ namespace FMODUnity
         public PlatformCallbackHandler CallbackHandler { get { return PropertyAccessors.CallbackHandler.Get(this); } }
 
         // These accessors provide full access to properties.
+        [NoAutoStaticsCleanup]
         internal static class PropertyAccessors
         {
             public static readonly PropertyAccessor<TriStateBool> LiveUpdate
@@ -998,10 +978,16 @@ namespace FMODUnity
             }
         }
 
+        internal virtual FMOD.THREAD_STACK_SIZE GetStackSize()
+        {
+            return FMOD.THREAD_STACK_SIZE.DEFAULT;
+        }
+
         internal PropertyThreadAffinityList ThreadAffinitiesProperty { get { return threadAffinities; } }
 
         internal virtual List<CodecChannelCount> DefaultCodecChannels { get { return staticCodecChannels; } }
 
+        [NoAutoStaticsCleanup]
         private static List<CodecChannelCount> staticCodecChannels = new List<CodecChannelCount>()
         {
             new CodecChannelCount { format = CodecType.FADPCM, channels = 32 },

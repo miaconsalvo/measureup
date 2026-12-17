@@ -1,10 +1,4 @@
-using Mystie.Core;
-using Mystie.UI.Transition;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Localization.Settings;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Mystie.UI
@@ -15,16 +9,12 @@ namespace Mystie.UI
         [SerializeField] private Button newGameBtn;
         [SerializeField] private Button continueBtn;
 
-        public IEnumerator Start()
+        // Locale loading moved to GameManager.Start (runs once, in any scene).
+        public void Start()
         {
             SaveManager.LoadSaveFiles();
             bool hasSave = SaveManager.HasSave();
             if (continueBtn != null) continueBtn.gameObject.SetActive(hasSave);
-
-            // Wait for the localization system to initialize, loading Locales, preloading etc.
-            yield return LocalizationSettings.InitializationOperation;
-            GameManager.Instance.gameSettings.LoadLocale();
-            //stringFormatter = LocalizationSettings.StringDatabase.SmartFormatter;
         }
 
         private void OnEnable()
@@ -42,13 +32,11 @@ namespace Mystie.UI
         private void NewGame()
         {
             SaveManager.NewGame();
-            //SceneTransitioner.Instance.LoadScene(startScene, transitionMode);
         }
 
         private void Continue()
         {
             SaveManager.LoadGame();
-            //SceneTransitioner.Instance.LoadScene(startScene, transitionMode);
         }
     }
 }

@@ -1,8 +1,9 @@
+using System.Collections.Generic;
 using Mystie.Audio;
 using Mystie.Core;
+using Mystie.UI;
+using Mystie.UI.Transition;
 using NaughtyAttributes;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,7 +18,7 @@ namespace Mystie
 
         [Scene] public string mainMenuScene = "MainMenu";
         [Scene] public string transitionScene = "Transition";
-        [Scene] public string gameoverScene = "Gameover";
+        [field: SerializeField] public AbstractSceneTransitionScriptable mainMenuTransition { get; private set; } // optional, falls back to Fade
 
         [Header("Input")]
 
@@ -26,5 +27,12 @@ namespace Mystie
         [Header("Audio")]
 
         public List<AudioBus> audioBuses = new List<AudioBus>();
+
+        [Header("UI (persistent, spawned by GameManager / UIManager)")]
+
+        [field: SerializeField] public UIManager uiManagerPrefab { get; private set; }
+        [field: SerializeField] public ScreenDimManager dimPrefab { get; private set; }      // optional
+        [field: SerializeField] public ScreenDimProfile defaultDimProfile { get; private set; }
+        [field: SerializeField] public CursorManager cursorPrefab { get; private set; }      // optional software cursor
     }
 }

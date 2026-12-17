@@ -18,10 +18,21 @@ using static VFolders.Libs.VGUI;
 using static VFolders.VFoldersData;
 using static VFolders.VFoldersCache;
 
-#if UNITY_6000_2_OR_NEWER
+#if UNITY_6000_3_OR_NEWER
+using TreeViewItem = UnityEditor.IMGUI.Controls.TreeViewItem<UnityEngine.EntityId>;
+using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<UnityEngine.EntityId>;
+#elif UNITY_6000_2_OR_NEWER
 using TreeViewItem = UnityEditor.IMGUI.Controls.TreeViewItem<int>;
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
 #endif
+
+
+#if UNITY_6000_3_OR_NEWER
+using ObjectID = UnityEngine.EntityId;
+#else
+using ObjectID = System.Int32;
+#endif
+
 
 
 
@@ -100,7 +111,7 @@ namespace VFolders
                 var shadowLength = 30;
                 var shadowPos = 21;
                 var shadowGreyscale = isDarkTheme ? .1f : .28f;
-                var shadowAlpha = .35f;
+                var shadowAlpha = isDarkTheme ? .35f : .15f;
 
                 var minScrollPos = 10;
                 var maxScrollPos = 20;
@@ -179,17 +190,18 @@ namespace VFolders
                     window.position.SetPos(rectX, clipAtY - 1).SetSize(12321, 1).Draw(Greyscale(.175f)); // line under breadcrumbs
 
             }
-            void preventSelectionChangeInOtherBrowsers()
-            {
-                if (Selection.objects.SequenceEqual(prevSelection)) return;
+            // void preventSelectionChangeInOtherBrowsers()
+            // {
+            //     if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive) return; // fixes https://discord.com/channels/1120291189707509840/1121124228507381791/1418551070933913611
+            //     if (Selection.objects.SequenceEqual(prevSelection)) return;
 
 
-                allBrowsers.ForEach(r => r?.SetMemberValue("m_InternalSelectionChange", true));
+            //     allBrowsers.ForEach(r => r?.SetMemberValue("m_InternalSelectionChange", true));
 
-                EditorApplication.delayCall += () =>
-                    allBrowsers.ForEach(r => r?.SetMemberValue("m_InternalSelectionChange", false));
+            //     EditorApplication.delayCall += () =>
+            //         allBrowsers.ForEach(r => r?.SetMemberValue("m_InternalSelectionChange", false));
 
-            }
+            // }
 
 
 
@@ -205,7 +217,6 @@ namespace VFolders
             defaultGuiWithOffset();
             treeViewShadow();
             listAreaShadow();
-            preventSelectionChangeInOtherBrowsers();
 
             if (!doNavbarFirst)
                 navbarGui();
@@ -225,7 +236,7 @@ namespace VFolders
 
             var curOnGUIMethod = window.GetMemberValue("m_Parent").GetMemberValue<System.Delegate>("m_OnGUI").Method;
 
-            var isWrapped = curOnGUIMethod == mi_WrappedBrowserOnGUI;
+            var isWrapped = curOnGUIMethod == mi_WrappedGUI;
             var shouldBeWrapped = VFoldersMenu.navigationBarEnabled && !(isVTabsActive && isLocked) && curOnGUIMethod != mi_VFavorites_WrappedOnGUI;
 
             void wrap()
@@ -312,7 +323,8 @@ namespace VFolders
         }
 
         static void ProjectWindowItemOnGUI(string _, Rect __) => OnSomeGUI();
-        static void HierarchyWindowItemOnGUI(int _, Rect __) => OnSomeGUI();
+        static void HierarchyWindowItemOnGUI(ObjectID _, Rect __) => OnSomeGUI();
+        static void HierarchyWindowItemOnGUI_6000_3(int _, Rect __) => OnSomeGUI();
 
         static System.Action toCallInGUI;
 
@@ -340,8 +352,11 @@ namespace VFolders
 
 
 
-        static void ItemGUI(Rect itemRect, string guid, int instanceId)
+        static void ItemGUI(Rect itemRect, string guid, ObjectID id)
         {
+            if (lastItemRect == itemRect && lastEventHashCode == curEvent.e.GetHashCode()) return; // in 6.5.3+ the item callback is mistakenly called twice in unity's source code
+
+
             EditorWindow window;
 
             void findWindow()
@@ -387,9 +402,9 @@ namespace VFolders
                 var gui = guis_byWindow[window];
 
                 if (itemRect.height == 16)
-                    gui.RowGUI(itemRect, guid, instanceId);
+                    gui.RowGUI(itemRect, guid, id);
                 else
-                    gui.CellGUI(itemRect, guid, instanceId);
+                    gui.CellGUI(itemRect, guid, id);
 
             }
 
@@ -398,22 +413,34 @@ namespace VFolders
             catchScrollInputForController();
             callGUI();
 
+
+            lastItemRect = itemRect;
+            lastEventHashCode = curEvent.e.GetHashCode();
+
         }
 
         static void ItemGUI_2021_3_and_older(string guid, Rect itemRect)
         {
-            var instanceId = typeof(AssetDatabase).InvokeMethod<int>("GetMainAssetOrInProgressProxyInstanceID", guid.ToPath());
+            var instanceId = typeof(AssetDatabase).InvokeMethod<ObjectID>("GetMainAssetOrInProgressProxyInstanceID", guid.ToPath()); // 
 
             ItemGUI(itemRect, guid, instanceId);
 
         }
-        static void ItemGUI_2022_1_and_newer(int instanceId, Rect itemRect)
+        static void ItemGUI_2022_1_and_newer(ObjectID id, Rect itemRect)
         {
-            var guid = AssetDatabase.GetAssetPath(instanceId).ToGuid();
+            var guid = _AssetDatabase_GetAssetPath(id).ToGuid();
 
-            ItemGUI(itemRect, guid, instanceId);
+            ItemGUI(itemRect, guid, id);
 
         }
+#if UNITY_6000_3
+        static void ItemGUI_6000_3(int id, Rect itemRect) => ItemGUI_2022_1_and_newer(id, itemRect);
+#endif
+
+        static Rect lastItemRect;
+        static int lastEventHashCode;
+
+
 
         static bool lastEventWasLayout;
         static bool lastEventWasRepaint;
@@ -804,6 +831,15 @@ namespace VFolders
 
         public static void SetIcon(string folderPath, string iconName, bool recursive = false)
         {
+
+            if (!VFolders.data)
+            {
+                VFolders.data = ScriptableObject.CreateInstance<VFoldersData>();
+
+                AssetDatabase.CreateAsset(VFolders.data, GetScriptPath("VFolders").GetParentPath().CombinePath("vFolders Data.asset"));
+            }
+
+
             var folderData = GetFolderData(folderPath.ToGuid(), createDataIfDoesntExist: true);
 
             folderData.iconNameOrGuid = iconName ?? "";
@@ -817,6 +853,15 @@ namespace VFolders
         }
         public static void SetColor(string folderPath, int colorIndex, bool recursive = false)
         {
+
+            if (!VFolders.data)
+            {
+                VFolders.data = ScriptableObject.CreateInstance<VFoldersData>();
+
+                AssetDatabase.CreateAsset(VFolders.data, GetScriptPath("VFolders").GetParentPath().CombinePath("vFolders Data.asset"));
+            }
+
+
             var folderData = GetFolderData(folderPath.ToGuid(), createDataIfDoesntExist: true);
 
             folderData.colorIndex = colorIndex;
@@ -869,7 +914,7 @@ namespace VFolders
                 controllers_byWindow[hoveredWindow].ToggleExpanded(lastHoveredTreeItem);
 
             }
-            void collapseEverything()
+            void collapseAll()
             {
                 if (!curEvent.isKeyDown) return;
                 if (curEvent.keyCode != KeyCode.E) return;
@@ -882,7 +927,7 @@ namespace VFolders
                 controllers_byWindow[hoveredWindow].CollapseAll();
 
             }
-            void collapseEverythingElse()
+            void isolate()
             {
                 if (!curEvent.isKeyDown) return;
                 if (curEvent.keyCode != KeyCode.E) return;
@@ -948,9 +993,10 @@ namespace VFolders
 
             }
 
+
             toggleExpanded();
-            collapseEverything();
-            collapseEverythingElse();
+            collapseAll();
+            isolate();
             moveBack();
             moveForward();
 
@@ -1253,8 +1299,11 @@ namespace VFolders
                             else if (type == typeof(MonoScript))
                                 iconNames.Add("cs Script Icon");
 
-                            else if (AssetPreview.GetMiniTypeThumbnail(type)?.name is string iconName)
-                                iconNames.Add(iconName);
+                            else if (AssetPreview.GetMiniTypeThumbnail(type) is Texture2D icon)
+                                if (AssetDatabase.Contains(icon) && !icon.GetPath().StartsWith("Library"))
+                                    iconNames.Add(icon.GetPath());
+                                else
+                                    iconNames.Add(icon.name);
 
                     }
                     void filter()
@@ -1423,7 +1472,13 @@ namespace VFolders
 
                 // gui
 
-#if UNITY_2022_1_OR_NEWER
+#if UNITY_6000_4_OR_NEWER
+                EditorApplication.projectWindowItemByEntityIdOnGUI -= ItemGUI_2022_1_and_newer;
+                EditorApplication.projectWindowItemByEntityIdOnGUI = ItemGUI_2022_1_and_newer + EditorApplication.projectWindowItemByEntityIdOnGUI;
+#elif UNITY_6000_3
+                EditorApplication.projectWindowItemInstanceOnGUI -= ItemGUI_6000_3;
+                EditorApplication.projectWindowItemInstanceOnGUI = ItemGUI_6000_3 + EditorApplication.projectWindowItemInstanceOnGUI;
+#elif UNITY_2022_1_OR_NEWER
                 EditorApplication.projectWindowItemInstanceOnGUI -= ItemGUI_2022_1_and_newer;
                 EditorApplication.projectWindowItemInstanceOnGUI = ItemGUI_2022_1_and_newer + EditorApplication.projectWindowItemInstanceOnGUI;
 #else
@@ -1438,8 +1493,17 @@ namespace VFolders
                 EditorApplication.projectWindowItemOnGUI -= ProjectWindowItemOnGUI;
                 EditorApplication.projectWindowItemOnGUI += ProjectWindowItemOnGUI;
 
+
+#if UNITY_6000_4_OR_NEWER
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI -= HierarchyWindowItemOnGUI;
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI += HierarchyWindowItemOnGUI;
+#elif UNITY_6000_3
+                EditorApplication.hierarchyWindowItemOnGUI -= HierarchyWindowItemOnGUI_6000_3;
+                EditorApplication.hierarchyWindowItemOnGUI += HierarchyWindowItemOnGUI_6000_3;
+#else
                 EditorApplication.hierarchyWindowItemOnGUI -= HierarchyWindowItemOnGUI;
                 EditorApplication.hierarchyWindowItemOnGUI += HierarchyWindowItemOnGUI;
+#endif
 
                 EditorApplication.delayCall -= DelayCallLoop;
                 EditorApplication.delayCall += DelayCallLoop;
@@ -1643,14 +1707,22 @@ namespace VFolders
         static Type t_VTabs = Type.GetType("VTabs.VTabs") ?? Type.GetType("VTabs.VTabs, VTabs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
         static Type t_VFavorites = Type.GetType("VFavorites.VFavorites") ?? Type.GetType("VFavorites.VFavorites, VFavorites, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 
-        static MethodInfo mi_WrappedBrowserOnGUI = typeof(VFolders).GetMethod(nameof(WrappedGUI), maxBindingFlags);
+        static MethodInfo mi_WrappedGUI = typeof(VFolders).GetMethod(nameof(WrappedGUI), maxBindingFlags);
         static MethodInfo mi_VFavorites_WrappedOnGUI = t_VFavorites?.GetMethod("WrappedOnGUI", maxBindingFlags);
 
 
 
 
 
-        const string version = "2.1.8";
+
+
+
+
+
+
+
+
+        const string version = "2.1.19";
 
     }
 

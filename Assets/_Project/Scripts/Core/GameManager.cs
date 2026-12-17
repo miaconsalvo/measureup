@@ -1,20 +1,18 @@
-using MeasureUp.Core;
-using Mystie.Dressup;
-using Mystie.UI.Transition;
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
+using MeasureUp.Core;
+using Mystie.Dressup;
+using Mystie.UI;
+using Mystie.UI.Transition;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Localization.Settings;
-using UnityEngine.Localization.SmartFormat;
 using UnityEngine.SceneManagement;
 using Yarn.Unity;
 
 namespace Mystie.Core
 {
-    public class GameManager
+    public class GameManager : MonoBehaviour
     {
         public static event Action<GameState> onGameStateChanged;
         public static event Action onPause;
@@ -23,11 +21,14 @@ namespace Mystie.Core
         public GameSettings gameSettings { get; private set; }
         public SystemDataScriptable systemData { get; private set; }
         public SceneTransitioner sceneTransitioner { get; private set; }
-        public InputActionAsset actions { get; private set; }
-        public Controls controls { get; private set; }
-        //public SmartFormatter stringFormatter { get; private set; }
+        public InputManager inputManager { get; private set; }
+        public CursorManager cursor { get; private set; }     // null if no cursor prefab is assigned
+        public ScreenDimManager dim { get; private set; }     // null if no dim prefab is assigned
 
-        public static bool isPaused = false;
+        public InputActionAsset actions { get; private set; }
+        public Controls controls => inputManager.actions;
+
+        public static bool isPaused { get; private set; } = false;
         public static GameState gameState { get; private set; }
 
         public const string systemDataPath = "System Data";
@@ -38,52 +39,86 @@ namespace Mystie.Core
 
         #region Singleton
 
-        protected static GameManager instance = new();
+        protected static GameManager instance;
+        private static bool isQuitting;
+
         public static GameManager Instance
         {
             get
             {
-                if (instance == null) instance = new();
+                if (instance == null && !isQuitting) Create();
                 return instance;
             }
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            instance = null;
+            isQuitting = false;
+        }
+
+        private static void Create()
+        {
+            GameObject gmObj = new GameObject("Game Manager");
+            instance = gmObj.AddComponent<GameManager>();   // assigned BEFORE Initialize so re-entrant Instance calls are safe
+            instance.Initialize();
+        }
+
         #endregion
 
-
-        private GameManager()
+        private void Initialize()
         {
-            //DontDestroyOnLoad(gameObject);
-
-            //gameState = GameState.StartScreen;
+            DontDestroyOnLoad(gameObject);
 
             isPaused = false;
 
             systemData = Resources.Load<SystemDataScriptable>(systemDataPath);
-            if (systemData == null) Debug.LogError("GameManager: System Data not found.");
+            if (systemData == null)
+            {
+                Debug.LogError("GameManager: System Data not found.");
+                return;
+            }
 
             gameSettings = new GameSettings(systemData);
 
-            controls = new Controls();
-            //controls.UI.Enable();
+            inputManager = InputManager.Instance;
             actions = systemData.actions;
+
+            if (systemData.cursorPrefab != null)
+            {
+                Cursor.visible = false;
+                cursor = Instantiate(systemData.cursorPrefab);
+            }
+
+            if (systemData.dimPrefab != null)
+            {
+                dim = Instantiate(systemData.dimPrefab);
+                dim.Initialize(systemData.defaultDimProfile);
+            }
 
             sceneTransitioner = SceneTransitioner.Instance;
 
             InventoryManager.LoadClothingData();
-            SaveDataManager.LoadGameData(new GameData());
+            SaveDataManager.LoadGameData(GameData.NewGameData());
             SaveManager.LoadSaveFiles();
 
-
-
-            //Cursor.visible = false;
-            //cursor = Instantiate(systemData.cursorPrefab);
-
-
-
-            //SceneManager.sceneLoaded += OnSceneLoaded;
+            // Keep errors in release builds, drop the (many) Debug.Log calls - big win on WebGL.
+            Debug.unityLogger.filterLogType = Debug.isDebugBuild ? LogType.Log : LogType.Error;
 
             Debug.Log("Game Manager: Instantiated");
+        }
+
+        private IEnumerator Start()
+        {
+            // Wait for the localization system to initialize, loading Locales, preloading etc.
+            yield return LocalizationSettings.InitializationOperation;
+            gameSettings.LoadLocale();
+        }
+
+        private void OnApplicationQuit()
+        {
+            isQuitting = true;
         }
 
         public static void SetGameState(GameState state)
@@ -100,8 +135,8 @@ namespace Mystie.Core
 
             gameState = GameState.Pause;
 
-            Time.timeScale = 0f;
             isPaused = true;
+            TimeScaleManager.SetPaused(true);
             onPause?.Invoke();
         }
 
@@ -111,8 +146,8 @@ namespace Mystie.Core
 
             gameState = GameState.Play;
 
-            Time.timeScale = 1f;
             isPaused = false;
+            TimeScaleManager.SetPaused(false);
             onUnpause?.Invoke();
         }
 
@@ -123,16 +158,16 @@ namespace Mystie.Core
 
         public void LoadMainMenu()
         {
+            Unpause();
             Debug.Log("Loading main menu...");
             gameState = GameState.MainMenu;
-            SceneManager.LoadSceneAsync(systemData.mainMenuScene);
+            LoadScene(systemData.mainMenuScene, systemData.mainMenuTransition);
         }
 
-        public void Gameover()
+        private void LoadScene(string scene, AbstractSceneTransitionScriptable transition)
         {
-            Debug.Log("Loading gameover...");
-            gameState = GameState.Gameover;
-            SceneManager.LoadSceneAsync(systemData.gameoverScene);
+            if (transition != null) sceneTransitioner.LoadScene(scene, transition);
+            else sceneTransitioner.LoadScene(scene, SceneTransitionMode.Fade);
         }
 
         public static void Quit()

@@ -25,9 +25,9 @@ namespace Mystie.UI
             }
         }
 
-        public override IEnumerator DisplayState()
+        public override IEnumerator DisplayStateRoutine()
         {
-            yield return StartCoroutine(base.DisplayState());
+            yield return StartCoroutine(base.DisplayStateRoutine());
 
             Debug.Log("Started convo: " + startNode);
 
@@ -43,21 +43,15 @@ namespace Mystie.UI
 
         public void StopDialogue()
         {
-            //Debug.Log("=== HideState START ===");
-            //Debug.Log("Current location before reset: "
-            //+(DialogueManager.Instance.currentLocation != null ? DialogueManager.Instance.currentLocation.name : "null"));
-
             startNode = string.Empty;
 
             dialogueRunner.onDialogueComplete.RemoveListener(CloseState);
 
             if (dialogueRunner.IsDialogueRunning)
             {
-                //Debug.Log("Stopping dialogue runner");
                 dialogueRunner.Stop();
             }
 
-            //Debug.Log("Calling DialogueManagerCommands.ResetScene()");
             DialogueManagerCommands.ResetScene();
 
             if (skipButton != null)
@@ -67,24 +61,11 @@ namespace Mystie.UI
             }
         }
 
-        public override void HideState()
+        // Replaces the old HideState() / HideStateRoutine() pair.
+        public override IEnumerator CloseStateRoutine(bool immediate = false)
         {
             StopDialogue();
-            base.HideState();
-        }
-
-        public override IEnumerator HideStateRoutine()
-        {
-            StopDialogue();
-            yield return StartCoroutine(base.HideStateRoutine());
-
-            //Debug.Log("=== HideState END ===");
-
-            /*if (changeScene)
-            {
-                if (transition != null) SceneTransitioner.Instance.LoadScene(nextScene, transition);
-                else SceneTransitioner.Instance.LoadScene(nextScene);
-            }*/
+            yield return StartCoroutine(base.CloseStateRoutine(immediate));
         }
 
         public void SetDialogue(string startNode, bool skippable = true)

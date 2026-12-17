@@ -332,6 +332,8 @@ namespace VFolders
 
                 palette.SelectInInspector(frameInProject: false);
 
+                EditorWindow.GetWindow(typeof(Editor).Assembly.GetType("UnityEditor.InspectorWindow"))?.Show();
+
                 this.Close();
 
             }
@@ -430,6 +432,10 @@ namespace VFolders
             EditorApplication.RepaintProjectWindow();
 
             EditorApplication.delayCall += EditorApplication.RepaintProjectWindow; // to show icons that will be generated in update
+
+
+
+            justOpened = false;
 
         }
 
@@ -719,6 +725,7 @@ namespace VFolders
 
         public static VFoldersPaletteWindow instance;
 
+        public bool justOpened = true;
 
 
 

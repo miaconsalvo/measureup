@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -10,9 +11,9 @@ namespace FMOD
     public partial class VERSION
     {
 #if UNITY_STANDALONE_WIN
-        public const string dll = "fmodstudio" + dllSuffix;
+        public const string dll = "fmodstudio" + suffix;
 #elif UNITY_WSA
-        public const string dll = "fmod" + dllSuffix;
+        public const string dll = "fmod" + suffix;
 #endif
     }
 }
@@ -22,7 +23,7 @@ namespace FMOD.Studio
     public partial class STUDIO_VERSION
     {
 #if UNITY_STANDALONE_WIN || UNITY_WSA
-        public const string dll = "fmodstudio" + dllSuffix;
+        public const string dll = "fmodstudio" + VERSION.suffix;
 #endif
     }
 }
@@ -137,20 +138,7 @@ namespace FMODUnity
         internal override string GetPluginPath(string pluginName)
         {
 #if UNITY_STANDALONE_WIN
-            string architecture = "x86_64";
-            if (IsArm64())
-            {
-                if (!System.Environment.Is64BitProcess)
-                {
-                    throw new System.NotSupportedException("[FMOD] Attempted to load FMOD plugins on a 32 bit ARM platform.");
-                }
-                architecture = "arm64";
-            }
-            else if (!System.Environment.Is64BitProcess)
-            {
-                    architecture = "x86";
-            }
-            return string.Format("{0}/{1}/{2}.dll", GetPluginBasePath(), architecture, pluginName);
+            return string.Format("{0}/{1}/{2}.dll", GetPluginBasePath(), RuntimeUtils.GetPluginArchitectureFolder(), pluginName);
 #else // UNITY_WSA
             return string.Format("{0}.dll", pluginName);
 #endif
@@ -164,6 +152,7 @@ namespace FMODUnity
             }
         }
 
+        [NoAutoStaticsCleanup]
         private static OutputType[] sValidOutputTypes = {
            new OutputType() { displayName = "Windows Audio Session API", outputType = FMOD.OUTPUTTYPE.WASAPI },
            new OutputType() { displayName = "Windows Sonic", outputType = FMOD.OUTPUTTYPE.WINSONIC },
@@ -174,15 +163,11 @@ namespace FMODUnity
 
         internal override List<CodecChannelCount> DefaultCodecChannels { get { return staticCodecChannels; } }
 
+        [NoAutoStaticsCleanup]
         private static List<CodecChannelCount> staticCodecChannels = new List<CodecChannelCount>()
         {
             new CodecChannelCount { format = CodecType.FADPCM, channels = 0 },
             new CodecChannelCount { format = CodecType.Vorbis, channels = 32 },
         };
-
-        private static bool IsArm64()
-        {
-            return System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(SystemInfo.processorType, "ARM", System.Globalization.CompareOptions.IgnoreCase) >= 0;
-        }
     }
 }

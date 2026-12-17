@@ -13,7 +13,7 @@ namespace Mystie
 
         public static void NewGame()
         {
-            SaveDataManager.LoadGameData(new GameData());
+            SaveDataManager.LoadGameData(GameData.NewGameData());
             EpisodeManager.Instance.LoadEpisode(0);
             Debug.Log("SaveManager: New game started.");
         }

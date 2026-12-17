@@ -1,10 +1,18 @@
 fileFormatVersion: 2
 guid: 760d23c40a1e4341b91ad16c6a10e224
-timeCreated: 1662364892
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
 AssetOrigin:
   serializedVersion: 1
   productId: 205220
   packageName: True Shadow - UI Soft Shadow and Glow
-  packageVersion: 1.14
+  packageVersion: 1.15.3
   assetPath: Assets/Le Tai's Asset/TrueShadow/Scripts/Helper/TrueShadowDisableCache.cs
-  uploadId: 771429
+  uploadId: 1082906

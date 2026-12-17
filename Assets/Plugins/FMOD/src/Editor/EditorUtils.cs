@@ -17,9 +17,11 @@ using UnityEditor.SceneManagement;
 using System.IO;
 using System.Text;
 using System.Net.Sockets;
+using Unity.Scripting.LifecycleManagement;
 
 namespace FMODUnity
 {
+    [NoAutoStaticsCleanup]
     public class EditorUtils : MonoBehaviour
     {
         public const string BuildFolder = "Build";
@@ -69,13 +71,19 @@ namespace FMODUnity
                 string projectPath = settings.SourceProjectPath;
                 string projectFolder = Path.GetDirectoryName(projectPath);
                 string buildFolder = RuntimeUtils.GetCommonPlatformPath(Path.Combine(projectFolder, BuildFolder));
-                if (!Directory.Exists(buildFolder) ||
-                    Directory.GetDirectories(buildFolder).Length == 0 ||
-                    Directory.GetFiles(Directory.GetDirectories(buildFolder)[0], "*.bank", SearchOption.AllDirectories).Length == 0
-                    )
+                if (!Directory.Exists(buildFolder) || !Directory.EnumerateDirectories(buildFolder).Any())
                 {
                     valid = false;
                     reason = string.Format(L10n.Tr("The FMOD Studio project '{0}' does not contain any built banks. Please build your project in FMOD Studio."), settings.SourceProjectPath);
+                    return;
+                }
+
+                string defaultBankFolder = RuntimeUtils.GetCommonPlatformPath(Path.Combine(buildFolder, EditorSettings.Instance.CurrentEditorPlatform.BuildDirectory));
+
+                if (!Directory.Exists(defaultBankFolder))
+                {
+                    valid = false;
+                    reason = string.Format(L10n.Tr("Platform build directory '{0}' does not exist. Please build your project in FMOD Studio."), defaultBankFolder);
                     return;
                 }
             }
@@ -133,7 +141,7 @@ namespace FMODUnity
                     string[] buildNames = new string[buildDirectories.Length];
                     for (int i = 0; i < buildDirectories.Length; i++)
                     {
-                        buildNames[i] = Path.GetFileNameWithoutExtension(buildDirectories[i]);
+                        buildNames[i] = Path.GetFileName(buildDirectories[i]);
                     }
                     return buildNames;
                 }
@@ -513,11 +521,19 @@ namespace FMODUnity
             SetupWizardWindow.Startup();
         }
 
-        private static void RecreateSystem()
+        public static void RecreateSystem()
         {
+            // If preview banks loaded, reload them after the system is recreated
+            bool reloadBanks = PreviewBanksLoaded;
+
             StopAllPreviews();
             DestroySystem();
             CreateSystem();
+
+            if (reloadBanks)
+            {
+                LoadPreviewBanks();
+            }
         }
 
         private static void DestroySystem()
@@ -570,7 +586,14 @@ namespace FMODUnity
                 CheckResult(system.setAdvancedSettings(studioAdvancedSettings, encryptionKey));
             }
 
-            FMOD.RESULT result =  system.initialize(256, FMOD.Studio.INITFLAGS.ALLOW_MISSING_PLUGINS | FMOD.Studio.INITFLAGS.SYNCHRONOUS_UPDATE, FMOD.INITFLAGS.NORMAL, IntPtr.Zero);
+            Settings.Instance.PlayInEditorPlatform.LoadDynamicPlugins(lowlevel, (dynamicLoadResult, cause) => {
+                if (dynamicLoadResult != FMOD.RESULT.OK)
+                {
+                    RuntimeUtils.DebugLogError($"[FMOD] Error loading dynamic plugins: {dynamicLoadResult.ToString()} ({FMOD.Error.String(dynamicLoadResult)}): {cause}");
+                }
+            });
+
+            FMOD.RESULT result = system.initialize(256, FMOD.Studio.INITFLAGS.ALLOW_MISSING_PLUGINS | FMOD.Studio.INITFLAGS.SYNCHRONOUS_UPDATE, FMOD.INITFLAGS.NORMAL, IntPtr.Zero);
             if (result == FMOD.RESULT.OK)
             {
                 FMOD.ChannelGroup master;
@@ -646,31 +669,31 @@ namespace FMODUnity
             }
         }
 
-        [MenuItem("FMOD/Help/Getting Started", priority = 2)]
+        [MenuItem(EditorSettings.FMODMenu + "Help/Getting Started", priority = 2)]
         private static void OnlineGettingStarted()
         {
             OpenOnlineDocumentation("unity", "user-guide");
         }
 
-        [MenuItem("FMOD/Help/Integration Manual", priority = 3)]
+        [MenuItem(EditorSettings.FMODMenu + "Help/Integration Manual", priority = 3)]
         public static void OnlineManual()
         {
             OpenOnlineDocumentation("unity");
         }
 
-        [MenuItem("FMOD/Help/API Manual", priority = 4)]
+        [MenuItem(EditorSettings.FMODMenu + "Help/API Manual", priority = 4)]
         private static void OnlineAPIDocs()
         {
             OpenOnlineDocumentation("api");
         }
 
-        [MenuItem("FMOD/Help/Support Forum", priority = 16)]
+        [MenuItem(EditorSettings.FMODMenu + "Help/Support Forum", priority = 16)]
         private static void OnlineQA()
         {
             Application.OpenURL("https://qa.fmod.com/");
         }
 
-        [MenuItem("FMOD/Help/Revision History", priority = 5)]
+        [MenuItem(EditorSettings.FMODMenu + "Help/Revision History", priority = 5)]
         private static void OnlineRevisions()
         {
             OpenOnlineDocumentation("api", "welcome-revision-history");
@@ -701,7 +724,7 @@ namespace FMODUnity
             Application.OpenURL(url);
         }
 
-        [MenuItem("FMOD/About Integration", priority = 7)]
+        [MenuItem(EditorSettings.FMODMenu + "About Integration", priority = 7)]
         public static void About()
         {
             FMOD.System lowlevel;
@@ -712,7 +735,7 @@ namespace FMODUnity
             CheckResult(lowlevel.getVersion(out version, out buildNumber));
 
             string text = string.Format(
-                L10n.Tr("Version: {0}\nBuild Number: {1}\n\nCopyright \u00A9 Firelight Technologies Pty, Ltd. 2014-2025 \n\nSee LICENSE.TXT for additional license information."),
+                L10n.Tr("Version: {0}\nBuild Number: {1}\n\nCopyright \u00A9 Firelight Technologies Pty, Ltd. 2014-2026 \n\nSee LICENSE.TXT for additional license information."),
                 VersionString(version),
                 buildNumber);
 
@@ -824,9 +847,9 @@ namespace FMODUnity
 
         public static void StopAllPreviews()
         {
-            foreach (FMOD.Studio.EventInstance eventInstance in previewEventInstances)
+            for (int i = previewEventInstances.Count - 1; i >= 0; i--)
             {
-                PreviewStop(eventInstance);
+                PreviewStop(previewEventInstances[i]);
             }
         }
 
@@ -851,7 +874,7 @@ namespace FMODUnity
             float[] data = new float[channels];
             if (outputMetering.numchannels > 0)
             {
-                Array.Copy(outputMetering.rmslevel, data, channels);
+                outputMetering.rmslevel.CopyTo(data);
             }
             return data;
         }
@@ -1353,6 +1376,7 @@ namespace FMODUnity
 #endif
     }
 
+    [NoAutoStaticsCleanup]
     public class StagingSystem
     {
         private static string PlatformsFolder => $"{RuntimeUtils.PluginBasePath}/platforms";
@@ -1360,12 +1384,12 @@ namespace FMODUnity
         private const string AnyCPU = "AnyCPU";
 
         private static readonly LibInfo[] LibrariesToUpdate = {
-            new LibInfo() {cpu = "x86", os = "Windows",  lib = "fmodstudioL.dll", platform = "win", setPlatformCPU = false, buildTarget = BuildTarget.StandaloneWindows},
-            new LibInfo() {cpu = "x86_64", os = "Windows", lib = "fmodstudioL.dll", platform = "win", setPlatformCPU = false, buildTarget = BuildTarget.StandaloneWindows64},
-            new LibInfo() {cpu = "x86_64", os = "Linux", lib = "libfmodstudioL.so", platform = "linux", setPlatformCPU = false, buildTarget = BuildTarget.StandaloneLinux64},
-            new LibInfo() {cpu = AnyCPU, os = "OSX", lib = "fmodstudioL.bundle", platform = "mac", setPlatformCPU = false, buildTarget = BuildTarget.StandaloneOSX},
+            new LibInfo() {cpu = "x86", os = "Windows",  lib = "fmodstudioL.dll", platform = "win", buildTarget = BuildTarget.StandaloneWindows},
+            new LibInfo() {cpu = "x86_64", os = "Windows", lib = "fmodstudioL.dll", platform = "win", buildTarget = BuildTarget.StandaloneWindows64},
+            new LibInfo() {cpu = "x86_64", os = "Linux", lib = "libfmodstudioL.so", platform = "linux", buildTarget = BuildTarget.StandaloneLinux64},
+            new LibInfo() {cpu = AnyCPU, os = "OSX", lib = "fmodstudioL.bundle", platform = "mac", buildTarget = BuildTarget.StandaloneOSX},
 #if UNITY_2023_1_OR_NEWER
-            new LibInfo() {cpu = "ARM64", os = "Windows", lib = "fmodstudioL.dll", platform = "win", setPlatformCPU = true, buildTarget = BuildTarget.StandaloneWindows64},
+            new LibInfo() {cpu = "ARM64", os = "Windows", lib = "fmodstudioL.dll", platform = "win", buildTarget = BuildTarget.StandaloneWindows64},
 #endif
         };
 
@@ -1395,7 +1419,6 @@ namespace FMODUnity
             public string os;
             public string lib;
             public string platform;
-            public bool setPlatformCPU;
             public BuildTarget buildTarget;
         };
 
@@ -1588,15 +1611,15 @@ namespace FMODUnity
                         if (pluginImporter != null)
                         {
                             pluginImporter.ClearSettings();
+
                             pluginImporter.SetCompatibleWithEditor(true);
                             pluginImporter.SetCompatibleWithAnyPlatform(false);
-                            pluginImporter.SetCompatibleWithPlatform(libInfo.buildTarget, true);
                             pluginImporter.SetEditorData("CPU", libInfo.cpu);
                             pluginImporter.SetEditorData("OS", libInfo.os);
-                            if (libInfo.setPlatformCPU)
-                            {
-                                pluginImporter.SetPlatformData(libInfo.buildTarget, "CPU", libInfo.cpu);
-                            }
+
+                            pluginImporter.SetCompatibleWithPlatform(libInfo.buildTarget, false);
+                            pluginImporter.SetPlatformData(libInfo.buildTarget, "CPU", libInfo.cpu);
+
                             EditorUtility.SetDirty(pluginImporter);
                             pluginImporter.SaveAndReimport();
                         }
@@ -1778,6 +1801,7 @@ namespace FMODUnity
         }
     }
 
+    [NoAutoStaticsCleanup]
     public class BuildStatusWatcher
     {
         public static Action OnBuildStarted;

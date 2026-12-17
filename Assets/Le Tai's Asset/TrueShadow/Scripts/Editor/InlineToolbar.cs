@@ -5,15 +5,18 @@ using UnityEngine;
 
 namespace LeTai.TrueShadow.Editor
 {
-public class InlineToolbar : PropertyDrawer
+public abstract class InlineToolbar : PropertyDrawer
 {
-    protected static Texture[] textures;
+    protected abstract Texture[] Textures { get; }
 
-    static readonly GUIStyle LABEL_STYLE = new GUIStyle(EditorStyles.label)
-        {alignment = TextAnchor.MiddleLeft,};
+    static GUIStyle labelStyle;
+    static GUIStyle LabelStyle => labelStyle ??= new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleLeft };
 
-    public override void OnGUI(Rect       position, SerializedProperty property,
-                               GUIContent label)
+    public override void OnGUI(
+        Rect               position,
+        SerializedProperty property,
+        GUIContent         label
+    )
     {
         using (var propScope = new EditorGUI.PropertyScope(position, label, property))
         {
@@ -21,14 +24,14 @@ public class InlineToolbar : PropertyDrawer
             var lableRect = position;
             lableRect.y      += (lableRect.height - EditorGUIUtility.singleLineHeight) / 2;
             lableRect.height =  EditorGUIUtility.singleLineHeight;
-            var toolbarRect = EditorGUI.PrefixLabel(lableRect, id, propScope.content, LABEL_STYLE);
+            var toolbarRect = EditorGUI.PrefixLabel(lableRect, id, propScope.content, LabelStyle);
             toolbarRect.width  = EditorGUIUtility.singleLineHeight * 4f;
             toolbarRect.height = position.height;
             toolbarRect.y      = position.y;
 
             using (var changeScope = new EditorGUI.ChangeCheckScope())
             {
-                var isOn    = GUI.Toolbar(toolbarRect, property.boolValue ? 1 : 0, textures) == 1;
+                var isOn    = GUI.Toolbar(toolbarRect, property.boolValue ? 1 : 0, Textures) == 1;
                 var changed = changeScope.changed;
 
                 if (Event.current.type == EventType.KeyDown &&

@@ -338,7 +338,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: vAlpha.1.5
+  m_text: vAlpha.2.0
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -376,6 +376,7 @@ MonoBehaviour:
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
+  m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
   m_lineSpacingMax: 0
@@ -1448,7 +1449,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 600824254}
-  - component: {fileID: 600824253}
+  - component: {fileID: 600824255}
   - component: {fileID: 600824252}
   - component: {fileID: 600824251}
   - component: {fileID: 600824250}
@@ -1522,24 +1523,6 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
---- !u!114 &600824253
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600824249}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 250ac02020dd1d14cb5e6a28a1b4678f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  frame: {fileID: 708793964}
-  refResolution: {x: 1920, y: 1080}
-  startDelay: 0
-  startStates:
-  - {fileID: 850046654}
-  showDebug: 0
 --- !u!224 &600824254
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1560,6 +1543,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &600824255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600824249}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f133efd6184ab547b31fd75fcbce7c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Mystie.UI.UIStateBootstrap
+  startDelay: 0
+  startState: {fileID: 0}
 --- !u!1 &708793963
 GameObject:
   m_ObjectHideFlags: 0
@@ -1650,33 +1647,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53a43c91294c5554cbfbaf567a8f1ad7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rect: {fileID: 0}
-  submitBtn: {fileID: 0}
-  closeBtn: {fileID: 0}
-  closeStateOnSubmit: 0
-  closeStateOnCancel: 0
-  submitPopup: {fileID: 0}
-  pauseState: {fileID: 0}
-  canvas: {fileID: 0}
-  canvasBackground: {fileID: 1089956852}
+  firstSelected: {fileID: 0}
+  showCursor: 1
   fadeOutTime: 0.05
   fadeInTime: 0.25
+  hideOnPause: 1
+  canvas: {fileID: 0}
+  canvases: []
+  pauseState: {fileID: 0}
+  dimsScreen: 0
+  dimProfile: {fileID: 0}
+  canvasBackground: {fileID: 1089956852}
+  autoClose: 0
+  autoCloseTime: 1
+  closeStateOnSubmit: 0
+  closeStateOnCancel: 0
+  submitBtn: {fileID: 0}
+  cancelBtn: {fileID: 0}
+  pauseBtn: {fileID: 0}
+  closeBtn: {fileID: 0}
   navButtons: []
-  showCursor: 1
-  displaySFX:
-    Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
-  closeSFX:
-    Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
   submitPopupText:
     m_TableReference:
       m_TableCollectionName: 
@@ -1695,6 +1685,26 @@ MonoBehaviour:
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []
+  onDisplayEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  onExitEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  displaySFX:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  closeSFX:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
   references:
     version: 2
     RefIds: []
@@ -3514,6 +3524,7 @@ MonoBehaviour:
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
+  m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
   m_lineSpacingMax: 0

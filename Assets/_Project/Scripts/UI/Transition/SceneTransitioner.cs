@@ -11,6 +11,9 @@ namespace Mystie.UI.Transition
     [RequireComponent(typeof(Canvas))]
     public class SceneTransitioner : MonoBehaviour
     {
+        /// <summary>Fired right before the next scene loads (old scene still alive). UIManager uses it to reset the dim + state stack.</summary>
+        public static event Action onBeforeSceneLoad;
+
         private static SceneTransitioner instance;
 
         public static SceneTransitioner Instance
@@ -105,6 +108,8 @@ namespace Mystie.UI.Transition
         private IEnumerator ExitScene()
         {
             yield return StartCoroutine(activeTransition.Exit(transitionCanvas));
+
+            onBeforeSceneLoad?.Invoke();
 
             // Load scene synchronously
             SceneManager.LoadScene(sceneToLoad, loadMode);

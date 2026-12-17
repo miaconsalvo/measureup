@@ -34,7 +34,7 @@ namespace Mystie.UI
 
         static void LocaleSelected(int index)
         {
-            LocalizationSettings.SelectedLocale = LocalizationSettings.AvailableLocales.Locales[index];
+            LanguageSettings.LocaleSelected(index); // sets the locale AND saves it to PlayerPrefs
         }
     }
 }
