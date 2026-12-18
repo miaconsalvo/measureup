@@ -55,6 +55,8 @@ MonoBehaviour:
     m_LocalVariables: []
   opinionConditions:
   - name: Bright
+    priority: 2
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 388d42d9cc9686e4abda25a029a6ed3f, type: 2}
     excludedTags: []
@@ -86,6 +88,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Skirt
+    priority: 2
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 46da594aa093a314ca17348cd4a39004, type: 2}
     excludedTags: []
@@ -116,7 +120,9 @@ MonoBehaviour:
       m_FallbackState: 0
       m_WaitForCompletion: 0
       m_LocalVariables: []
-  - name: Impractical
+  - name: Impractical or Flashy
+    priority: 2
+    requireAny: 1
     requiredTags:
     - {fileID: 11400000, guid: a950a12033397f24092296fe08365686, type: 2}
     - {fileID: 11400000, guid: 47fa92b562b53834aa7cc45e5e7de466, type: 2}
@@ -141,6 +147,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Uncomfy
+    priority: 2
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 206ed9e876b88ef4d965aed36ac5f52f, type: 2}
     excludedTags: []
@@ -156,6 +164,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Negative
+    priority: 1
+    requireAny: 0
     requiredTags: []
     excludedTags: []
     minNegativeTags: 2
@@ -186,6 +196,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Comfy
+    priority: 0
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 09e5e03397f903c4ea80ae79a464d69d, type: 2}
     excludedTags:
@@ -218,6 +230,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Pattern
+    priority: 0
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 34a441d9946ea8b4cae321b4ff44fd72, type: 2}
     excludedTags:
@@ -250,6 +264,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Opinion Positive
+    priority: 0
+    requireAny: 0
     requiredTags: []
     excludedTags:
     - {fileID: 11400000, guid: 206ed9e876b88ef4d965aed36ac5f52f, type: 2}

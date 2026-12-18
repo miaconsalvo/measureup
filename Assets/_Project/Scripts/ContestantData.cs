@@ -49,6 +49,10 @@ namespace Mystie.Dressup
     public class OpinionCondition
     {
         public string name = "Opinion";
+        [Tooltip("Higher tiers are used first. Lower tiers are only used if no higher tier has an unused line.")]
+        public int priority = 0;
+        [Tooltip("If ON, the condition passes when ANY required tag is present (OR). If OFF, ALL are needed (AND).")]
+        public bool requireAny = false;
         public List<ClothingTag> requiredTags = new List<ClothingTag>();
         public List<ClothingTag> excludedTags = new List<ClothingTag>();
         public int minNegativeTags = 0;

@@ -52,6 +52,8 @@ MonoBehaviour:
     m_LocalVariables: []
   opinionConditions:
   - name: Pink
+    priority: 2
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 95bf4b37ba9e8154b8ff3680689084b7, type: 2}
     excludedTags: []
@@ -83,6 +85,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Boyish
+    priority: 2
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 78720b0e8379ef548ac85e241ddd1e31, type: 2}
     excludedTags: []
@@ -108,12 +112,39 @@ MonoBehaviour:
     - m_TableReference:
         m_TableCollectionName: GUID:ea84933096633a74fbd877fc0fd771f3
       m_TableEntryReference:
-        m_KeyId: 71380536843558912
+        m_KeyId: 71380560134529024
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+  - name: Young
+    priority: 2
+    requireAny: 0
+    requiredTags:
+    - {fileID: 11400000, guid: e92b940437bf51c4bbd846942fc3b02c, type: 2}
+    excludedTags: []
+    minNegativeTags: 0
+    minPositiveTags: 0
+    opinions:
+    - m_TableReference:
+        m_TableCollectionName: GUID:ea84933096633a74fbd877fc0fd771f3
+      m_TableEntryReference:
+        m_KeyId: 71381811266052096
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    - m_TableReference:
+        m_TableCollectionName: GUID:ea84933096633a74fbd877fc0fd771f3
+      m_TableEntryReference:
+        m_KeyId: 71381846468845568
         m_Key: 
       m_FallbackState: 0
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Pattern
+    priority: 0
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 34a441d9946ea8b4cae321b4ff44fd72, type: 2}
     excludedTags: []
@@ -145,6 +176,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Business
+    priority: 0
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: fcc1ede9ec381364988cafc4b40485dc, type: 2}
     excludedTags: []
@@ -176,6 +209,8 @@ MonoBehaviour:
       m_WaitForCompletion: 0
       m_LocalVariables: []
   - name: Skirt
+    priority: 0
+    requireAny: 0
     requiredTags:
     - {fileID: 11400000, guid: 46da594aa093a314ca17348cd4a39004, type: 2}
     excludedTags: []
@@ -206,30 +241,9 @@ MonoBehaviour:
       m_FallbackState: 0
       m_WaitForCompletion: 0
       m_LocalVariables: []
-  - name: Young
-    requiredTags:
-    - {fileID: 11400000, guid: e92b940437bf51c4bbd846942fc3b02c, type: 2}
-    excludedTags: []
-    minNegativeTags: 1
-    minPositiveTags: 0
-    opinions:
-    - m_TableReference:
-        m_TableCollectionName: GUID:ea84933096633a74fbd877fc0fd771f3
-      m_TableEntryReference:
-        m_KeyId: 71381811266052096
-        m_Key: 
-      m_FallbackState: 0
-      m_WaitForCompletion: 0
-      m_LocalVariables: []
-    - m_TableReference:
-        m_TableCollectionName: GUID:ea84933096633a74fbd877fc0fd771f3
-      m_TableEntryReference:
-        m_KeyId: 71381846468845568
-        m_Key: 
-      m_FallbackState: 0
-      m_WaitForCompletion: 0
-      m_LocalVariables: []
   - name: Neutral
+    priority: -1
+    requireAny: 0
     requiredTags: []
     excludedTags: []
     minNegativeTags: 0

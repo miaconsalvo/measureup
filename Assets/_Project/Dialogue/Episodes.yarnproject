@@ -8,5 +8,6 @@
     ],
     "localisation": {},
     "baseLanguage": "en",
-    "compilerOptions": {}
+    "compilerOptions": {},
+    "definitions": "../../../ProjectSettings/Packages/dev.yarnspinner/generated.ysls.json"
 }

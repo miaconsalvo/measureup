@@ -23,11 +23,11 @@ Donna: she's too famous for us now lol
 -> Yeah!
 <<Me>>
 //not sure what to put before colon here, so will put player in the meantime
-Player: I've been knee deep in prep for the next episodes
-Player: I feel like I'm missing something
-Player: like, the contestants' aren't complaining
-Player: the network seems relatively content
-Player: idk
+{playername()}: I've been knee deep in prep for the next episodes
+{playername()}: I feel like I'm missing something
+{playername()}: like, the contestants' aren't complaining
+{playername()}: the network seems relatively content
+{playername()}: idk
 <<Them>>
 Alex: well good luck with this contestant
 Elie: she seems like she might have a clear idea of what she'd like
@@ -39,20 +39,19 @@ position: 39,-165
 <<Them>>
 Calvin: I'm gonna be honest {playername()} we are trying to support you but
 Calvin: the girlies are clearly not loving what you're doing
-
 <<Me>>
 -> But my boss is happy!
-    Player: but my boss is happy!
-    Player: our ratings are pretty good for a reboot
-    Player: especially with the timeslot we have on the network
-    Player: like we're making good money 
+    {playername()}: but my boss is happy!
+    {playername()}: our ratings are pretty good for a reboot
+    {playername()}: especially with the timeslot we have on the network
+    {playername()}: like we're making good money 
 -> I don't know what the problem is!
-    Player: I don't know why!
-    Player: I really think they look good in what I'm putting them in!
+    {playername()}: I don't know why!
+    {playername()}: I really think they look good in what I'm putting them in!
 -> They need to get on board
-    Player: They need to go outside their comfort zone!
-    Player: It's a makeover show
-    Player: Why go on it?!
+    {playername()}: They need to go outside their comfort zone!
+    {playername()}: It's a makeover show
+    {playername()}: Why go on it?!
 <<Them>>
 Alex: but you MUST see that they aren't happy {playername()}
 <<jump DollyGroupchatFinish>>
@@ -65,12 +64,12 @@ Calvin: How we feeling {playername()}??
 Calvin: two solid episodes under your belt!
 <<Me>>
 -> Not sure about the network
-    Player: Yeah, I'm getting the sense that maybe my boss doesn't give a rats ass about these women…
-    Player: there was a network meeting yesterday and I heard shouting
+    {playername()}: Yeah, I'm getting the sense that maybe my boss doesn't give a rats ass about these women…
+    {playername()}: there was a network meeting yesterday and I heard shouting
     <<Them>>
     Alex: well at least they weren't shouting at you?
     <<Me>>
-    Player: no… but my boss did lol
+    {playername()}: no… but my boss did lol
     <<Them>>
     Alex: ah i see
     Calvin: what a jerk
@@ -78,19 +77,19 @@ Calvin: two solid episodes under your belt!
     Calvin: Taylor Swift was right
     Alex: anyway
 -> Happy to help them
-    Player: They're all such lovely people!
-    Player: Part of my job is making them shine.
+    {playername()}: They're all such lovely people!
+    {playername()}: Part of my job is making them shine.
     <<Them>>
     Calvin: you're doing so good
     Calvin: lots of the show fans are popping off about it too
     Alex: right??
     <<Me>>
-    Player: ah, there's some grumps still out there
+    {playername()}: ah, there's some grumps still out there
     <<Them>>
     Alex: ignore them
     <<Me>>
-    Player: you have not seen my mentions and DMs
-    Player: it is HARD to ignore
+    {playername()}: you have not seen my mentions and DMs
+    {playername()}: it is HARD to ignore
     <<Them>>
     Alex: well anyway
     Alex: you're giving these women your best and that's all you can do!

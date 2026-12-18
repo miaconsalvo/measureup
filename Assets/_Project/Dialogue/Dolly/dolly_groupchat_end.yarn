@@ -17,8 +17,10 @@ Calvin: over her having a wife and all the pride flags in her house during the t
 Elie: yeah
 Elie: it was clear where they wanted the focus
 Elie: i expected better especially after last episode
+<<Me>>
 {playername()}: yeah the network got complaints so they pivoted the edits
 {playername()}: i chatted with the editor and they were not happy
+<<Them>>
 Elie: easier to sell her as old in need of a makeover i guess
 
 //get dolly reaction
@@ -75,21 +77,21 @@ Elie: i thought the point of this show was for them to embrace who they are thro
     <<jump DollyGroupchatEpEnd>>
 <<elseif get_reaction("heather") == -1 and get_reaction("sophie") == -1>>
     <<Them>>
-        Donna: it isn't just this contestant though
-        Donna: like none of them have been happy
-        Donna: but this one was distinctly bad
-        <<Me>>
-        -> you don't understand the pressures of this job
-            <<Them>>
-            Calvin: that is a rough excuse
-            Calvin: just fight back???
-            Calvin: she deserved better than that
-        -> can you all just back off
-            <<Them>>
-            Elie: i think the point is made folks
-            Elie: let's hash it out some other time
-            Calvin: what's there to hash out!
-            Calvin: i am struggling to understand
+    Donna: it isn't just this contestant though
+    Donna: like none of them have been happy
+    Donna: but this one was distinctly bad
+    <<Me>>
+    -> you don't understand the pressures of this job
+        <<Them>>
+        Calvin: that is a rough excuse
+        Calvin: just fight back???
+        Calvin: she deserved better than that
+    -> can you all just back off
+        <<Them>>
+        Elie: i think the point is made folks
+        Elie: let's hash it out some other time
+        Calvin: what's there to hash out!
+        Calvin: i am struggling to understand
 <<endif>>
 <<jump DollyGroupchatEpEnd>>
 ===

@@ -15,7 +15,7 @@ tags:
 position: -135,-9
 ---
 << if max_questions() == true>>
-<<jump SophieInterviewEnd>>
+    <<jump SophieInterviewEnd>>
 <<endif>>
 
 -> A. How would you describe your day-to-day wardrobe? <<once>>
@@ -87,9 +87,9 @@ color: red
 position: 385,159
 ---
 Sophie: Well, there's a lot! A recent one that comes to mind is this pink dress I wore to my friend's wedding a few summers ago.
-ophie: It wasn't very long after coming out, and I had never really been dress shopping before.
-ophie: I had no clue what I wanted and I let the salesperson kind of take the lead. I was going through a bit of a hyper-girly phase, and I ended up in this sequin pink dress.
-ophie: It was pretty, but it didn't feel like me at all. I'd never wear that dress - or honestly anything pink - ever again!
+Sophie: It wasn't very long after coming out, and I had never really been dress shopping before.
+Sophie: I had no clue what I wanted and I let the salesperson kind of take the lead. I was going through a bit of a hyper-girly phase, and I ended up in this sequin pink dress.
+Sophie: It was pretty, but it didn't feel like me at all. I'd never wear that dress - or honestly anything pink - ever again!
 // (reveals dislikes pink)
 <<add_note 4>>
 <<jump SophieInterviewQuestions>>

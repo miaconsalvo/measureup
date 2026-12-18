@@ -69,30 +69,26 @@ namespace Mystie.Dressup
 
         public string FitCheck()
         {
-            opinionsAvailable.Clear();
+            var tiers = contestant.opinionConditions
+                .Where(MeetsConditions)
+                .GroupBy(c => c.priority)
+                .OrderByDescending(g => g.Key);
 
-            foreach (OpinionCondition condition in contestant.opinionConditions)
+            foreach (var tier in tiers)
             {
-                if (MeetsConditions(condition))
-                {
-                    opinionsAvailable.AddRange(condition.opinions);
-                }
-            }
+                List<LocalizedString> pool = tier
+                    .SelectMany(c => c.opinions)
+                    .Except(opinionsUsed)
+                    .ToList();
 
-            opinionsAvailable = opinionsAvailable.Except(opinionsUsed).ToList();
+                if (pool.Count == 0) break;
 
-            if (opinionsAvailable.Count > 0)
-            {
-                int rand = UnityEngine.Random.Range(0, opinionsAvailable.Count);
-                LocalizedString opinion = opinionsAvailable[rand];
-                //opinionsAvailable.RemoveAt(rand)
+                LocalizedString opinion = pool[UnityEngine.Random.Range(0, pool.Count)];
                 opinionsUsed.Add(opinion);
                 return opinion.GetLocalizedString(new { items = items.Values.ToList() });
             }
-            else
-            {
-                return contestant.opinionDefault.GetLocalizedString();
-            }
+
+            return contestant.opinionDefault.GetLocalizedString();
         }
 
         public bool IsFitAppropriate()
@@ -114,7 +110,7 @@ namespace Mystie.Dressup
             negativeCount = 0;
             positiveCount = 0;
 
-            foreach (ClothingTag tag in currentTags)
+            foreach (ClothingTag tag in currentTags.Distinct())
             {
                 if (contestant.positiveTags.Contains(tag))
                     positiveCount++;
@@ -196,20 +192,24 @@ namespace Mystie.Dressup
 
         private bool MeetsConditions(OpinionCondition condition)
         {
-            // Check required tags
-            foreach (ClothingTag tag in condition.requiredTags)
+            // Required tags: AND by default, OR if requireAny is set
+            if (condition.requiredTags.Count > 0)
             {
-                if (!currentTags.Contains(tag)) return false;
+                bool requiredMet = condition.requireAny
+                    ? condition.requiredTags.Any(tag => currentTags.Contains(tag))
+                    : condition.requiredTags.All(tag => currentTags.Contains(tag));
+
+                if (!requiredMet) return false;
             }
 
-            // Check excluded tags
+            // Excluded tags: ANY present disqualifies the condition
             foreach (ClothingTag tag in condition.excludedTags)
             {
                 if (currentTags.Contains(tag)) return false;
             }
 
             if (negativeCount < condition.minNegativeTags
-            || positiveCount < condition.minPositiveTags)
+                || positiveCount < condition.minPositiveTags)
             {
                 return false;
             }

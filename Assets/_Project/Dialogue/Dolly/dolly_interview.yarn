@@ -31,7 +31,7 @@ position: -135,-9
 -> E. What is an outfit you've worn that you'll never wear again? <<once>>
     <<jump DollyInterviewQuestionE>>
 
-    ===
+===
     
 title: DollyInterviewQuestionA
 position: -581,130
@@ -40,7 +40,7 @@ color: red
 Dolly: Oh, fun question! 
 Dolly: Since retiring from my corporate job a couple years ago I tend to wear whatever the hell I want. 
 Dolly: Usually I'm wearing something bright, and I love any excuse to wear a fun girly skirt! 
-Dolly: Dolly: I spend most days with my wife or our friends, practicing guitar, or taking care of the foster dogs, nothing fancy, but I don't let that stop me from dressing up! 
+Dolly: I spend most days with my wife or our friends, practicing guitar, or taking care of the foster dogs, nothing fancy, but I don't let that stop me from dressing up! 
 Dolly: My kids say I dress too young for my age, but to be honest with you, I don't really give a rat's ass what they think about my wardrobe. 
 Dolly: Oh, sorry, can I curse on this show?
 // (reveals likes girly, skirt, bright, young, reveals lifestyle hobbies)
@@ -118,7 +118,6 @@ title: DollyInterviewEnd
 tags: 
 position: -129,442
 ---
-Interview ends.
 <<FadeOut Dolly 0.5>>
 <<wait 0.5>>
 <<HideAll>>

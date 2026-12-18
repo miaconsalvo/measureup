@@ -25,11 +25,14 @@ position: 229,-157
     Calvin: oh yeah! She seemed happy enough?
     Donna: i've got it on my watch backlog, i'll get to it later this week
     Alex: sorry {playername()} i was on MOH duty and forgot to say you did good! I worried briefly at one of your initial choices, but it seems like you both found a good middle ground?
+    <<Me>>
     -> I wasn't aiming for a middle ground lol
+        <<Them>>
         Calvin: its fiiiine
         Calvin: don't sweat it
         Calvin: drinks tonight???
     -> I'm just happy it went smoothly
+        <<Them>>
         Elie: regardless, Sophie getting to share her story almost matters more than the outfit imho
         Elie: we need more of these stories
         Elie: remind people we're all just humans figuring out life for the first time
@@ -45,6 +48,7 @@ position: 229,-157
         Alex: a good middle ground.
         <<Me>>
         -> I wasn't aiming for a middle ground lol
+            <<Them>>
             Calvin: its fiiiine
             Calvin: don't sweat it
             Calvin: drinks tonight???
@@ -57,6 +61,7 @@ position: 229,-157
             Donna: how expensive it'll be depends on how nice you were to them in those messages
             Alex: ah hell
         -> I'm just happy it went smoothly
+            <<Them>>
             Elie: regardless, Sophie getting to share her story almost matters more than the outfit imho
             Elie: we need more of these stories
             Elie: remind people we're all just humans figuring out life for the first time
@@ -100,6 +105,7 @@ Calvin: cannot describe the ugly cry i did at the reveal
     Alex: and go from that to the version of sophie we got to see in today's episode!
 <<Me>>
 -> thank you all i really wanted to get this right
+    <<Them>>
     Alex: omg are you kidding???
     <<if get_reaction("heather") == -1>>
         Alex: i know Heather didn't go well but you course corrected!
@@ -129,6 +135,7 @@ Calvin: cannot describe the ugly cry i did at the reveal
         Alex: or play with eyeliner styles at home
         Alex: and go from that to the version of sophie we got to see in today's episode!
     <<endif>>
+<<Them>>
 Alex: also Donna
 Alex: i messaged them 
 Alex: i spoke my feelings
